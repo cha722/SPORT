@@ -1,851 +1,1721 @@
 
-:root {
-    --navy: #074568;
-    --blue: #007bb6;
-    --light: #e5f4fc;
-    --ink: #12374c;
-    --muted: #536d7d;
-    --line: #d8e6ed;
-    --bg: #f2f7fa;
-    --green: #008b53;
-    --red: #c53f49;
-}
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-    color: var(--ink);
-    background: var(--bg);
-}
-
-button,
-input,
-select {
-    font: inherit;
-}
-
-button {
-    cursor: pointer;
-    border: 0;
-    border-radius: 12px;
-    padding: 12px 16px;
-    font-weight: 750;
-    background: var(--blue);
-    color: white;
-}
-
-button:disabled {
-    opacity: .45;
-    cursor: not-allowed;
-}
-
-.secondary {
-    background: #e8eef9;
-    color: var(--navy);
-}
-
-.danger {
-    background: #fbe9eb;
-    color: #a22d37;
-}
-
-.ghost {
-    background: transparent;
-    color: var(--muted);
-    border: 1px solid var(--line);
-}
-
-header {
-    background: white;
-    border-bottom: 1px solid var(--line);
-    padding: 14px max(20px, calc((100% - 1250px) / 2));
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    justify-content: space-between;
-    flex-wrap: wrap;
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 17px;
-    font-size: 20px;
-    font-weight: 900;
-    letter-spacing: -.6px;
-}
-
-.logo {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
-    color: white;
-    background: var(--navy);
-    font-weight: 900;
-    letter-spacing: -2px;
-}
-
-.school-logo {
-    width: 170px;
-    max-height: 54px;
-    object-fit: contain;
-}
-
-.brand small {
-    display: block;
-    color: var(--muted);
-    font-size: 10px;
-    letter-spacing: 1.6px;
-    text-transform: uppercase;
-}
-
-.actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.wrap {
-    max-width: 1250px;
-    margin: auto;
-    padding: 24px 20px 40px;
-}
-
-.hero {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(115deg, #06446b, #007bb6);
-    color: white;
-    padding: 35px 28px 28px;
-    border-radius: 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 24px;
-    flex-wrap: wrap;
-}
-
-.colorstripe {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    height: 6px;
-}
-
-.colorstripe i {
-    flex: 1;
-    background: #007bb6;
-}
-
-.colorstripe i:nth-child(2) {
-    background: #ffcf16;
-}
-
-.colorstripe i:nth-child(3) {
-    background: #f15b2b;
-}
-
-.colorstripe i:nth-child(4) {
-    background: #009459;
-}
-
-.eyebrow {
-    font-size: 11px;
-    font-weight: 850;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: #8eaff9;
-}
-
-.hero h1 {
-    margin: 8px 0;
-    font-size: clamp(28px, 4.3vw, 56px);
-    letter-spacing: -2px;
-    line-height: 1.05;
-}
-
-.hero p {
-    margin: 8px 0 0;
-    color: #dbe7ff;
-}
-
-.clock {
-    text-align: center;
-    min-width: 200px;
-}
-
-.clock strong {
-    font-size: clamp(48px, 7vw, 86px);
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    font-weight: 850;
-    letter-spacing: -4px;
-}
-
-.clock div {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: #d1dfff;
-    margin-top: 7px;
-}
-
-.sectionhead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 26px 0 12px;
-}
-
-.sectionhead h2 {
-    font-size: 22px;
-    letter-spacing: -.5px;
-    margin: 0;
-}
-
-.pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: #e3eaf6;
-    color: #3d5275;
-    border-radius: 30px;
-    padding: 6px 12px;
-    font-size: 12px;
-    font-weight: 750;
-}
-
-.pill.live {
-    background: #d9f5e8;
-    color: #08784d;
-}
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-}
-
-.card {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 19px;
-    padding: 20px;
-    box-shadow: 0 4px 15px #15356a06;
-}
-
-.rank {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
-.medal {
-    font-size: 20px;
-    font-weight: 850;
-    background: var(--light);
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    color: var(--navy);
-}
-
-.rank h3 {
-    font-size: 24px;
-    margin: 0;
-    letter-spacing: -.7px;
-}
-
-.rank p,
-.muted {
-    color: var(--muted);
-    font-size: 13px;
-    margin: 3px 0;
-}
-
-.score {
-    margin-left: auto;
-    font-weight: 900;
-    font-size: 38px;
-    letter-spacing: -1.5px;
-    white-space: nowrap;
-}
-
-.score small {
-    font-size: 13px;
-    font-weight: 650;
-    letter-spacing: 0;
-    color: var(--muted);
-}
-
-.bar {
-    height: 10px;
-    background: #e7edf7;
-    border-radius: 20px;
-    overflow: hidden;
-    margin: 15px 0 8px;
-}
-
-.bar i {
-    display: block;
-    height: 100%;
-    border-radius: 20px;
-    transition: width .35s;
-}
-
-.meta {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.metrics {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-top: 15px;
-}
-
-.metric {
-    padding: 16px;
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 15px;
-}
-
-.metric b {
-    display: block;
-    font-size: 28px;
-    letter-spacing: -.7px;
-}
-
-.metric span {
-    font-size: 13px;
-    color: var(--muted);
-}
-
-.feed {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.feed li {
-    padding: 11px 0;
-    border-bottom: 1px solid var(--line);
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 14px;
-}
-
-.feed li:last-child {
-    border: 0;
-}
-
-.feed b {
-    color: var(--green);
-}
-
-.notice {
-    font-size: 13px;
-    color: var(--muted);
-    margin: 18px 0 0;
-    line-height: 1.5;
-}
-
-.jurygrid {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 16px;
-    align-items: start;
-}
-
-.stack {
-    display: grid;
-    gap: 12px;
-}
-
-.formlabel {
-    display: block;
-    font-size: 13px;
-    font-weight: 800;
-    margin: 0 0 5px;
-}
-
-input,
-select {
-    width: 100%;
-    border: 1px solid #cbd8eb;
-    background: white;
-    color: var(--ink);
-    padding: 12px;
-    border-radius: 10px;
-    min-height: 45px;
-}
-
-input[type=checkbox] {
-    width: 18px;
-    min-height: 18px;
-    accent-color: var(--blue);
-}
-
-.camera {
-    position: relative;
-    background: #0f1c33;
-    aspect-ratio: 16/10;
-    border-radius: 16px;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    color: #b9c8e5;
-    text-align: center;
-}
-
-.camera video {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-.target {
-    position: absolute;
-    inset: 16% 25%;
-    border: 2px solid #e5efff;
-    border-radius: 18px;
-    box-shadow: 0 0 0 999px #0003;
-    pointer-events: none;
-}
-
-.camera p {
-    padding: 20px;
-    z-index: 1;
-}
-
-.selected {
-    border: 1px solid #aac7fa;
-    background: #eef5ff;
-    border-radius: 12px;
-    padding: 13px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-}
-
-.selected b {
-    font-size: 25px;
-}
-
-.quick {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-}
-
-.quick button {
-    background: #e8f0ff;
-    color: var(--navy);
-    padding: 14px 4px;
-}
-
-.quick button.active {
-    background: var(--blue);
-    color: white;
-}
-
-.full {
-    width: 100%;
-}
-
-.feedback {
-    padding: 12px;
-    border-radius: 10px;
-    background: #edf3ff;
-    color: #23487b;
-    font-size: 14px;
-    min-height: 45px;
-}
-
-.feedback.ok {
-    background: #ddf5e8;
-    color: var(--green);
-}
-
-.feedback.err {
-    background: #fbe9eb;
-    color: #a22d37;
-}
-
-.checkboxline {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    font-size: 13px;
-}
-
-.tabs {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-}
-
-.tabs button.active {
-    background: var(--navy);
-    color: white;
-}
-
-.cards {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-}
-
-.qr {
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    text-align: center;
-    padding: 12px;
-    break-inside: avoid;
-}
-
-.qr svg {
-    width: 100%;
-    max-width: 150px;
-    display: block;
-    margin: 0 auto;
-}
-
-.qr strong {
-    font-size: 20px;
-}
-
-.qr p {
-    font-size: 11px;
-    margin: 3px 0;
-    color: var(--muted);
-}
-
-.modal {
-    position: fixed;
-    inset: 0;
-    background: #12244899;
-    display: grid;
-    place-items: center;
-    padding: 20px;
-    z-index: 10;
-}
-
-.modal .card {
-    width: min(400px, 100%);
-}
-
-[hidden] {
-    display: none !important;
-}
-
-h2,
-h3 {
-    margin-top: 0;
-}
-
-hr {
-    border: 0;
-    border-top: 1px solid var(--line);
-    margin: 16px 0;
-}
-
-.stationgrid {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 8px;
-}
-
-.stationbox {
-    padding: 12px;
-    background: white;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    font-weight: 800;
-    font-size: 13px;
-}
-
-.stationbox b {
-    display: block;
-    font-size: 24px;
-    margin: 6px 0;
-}
-
-.stationbox .bar {
-    margin: 6px 0;
-}
-
-.setup {
-    max-height: 90vh;
-    overflow: auto;
-}
-
-.setup textarea {
-    width: 100%;
-    font: 12px monospace;
-    padding: 9px;
-    resize: vertical;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-}
-
-.exit {
-    display: none;
-}
-
-.winner {
-    font-size: 18px;
-    font-weight: 850;
-    padding: 13px;
-    background: #fff0c8;
-    color: #795000;
-    border-radius: 12px;
-    margin-top: 14px;
-}
-
-.sr {
-    position: absolute;
-    clip: rect(0, 0, 0, 0);
-}
-
-/* TBI DISPLAY */
-
-.tbi header {
-    display: none;
-}
-
-.tbi .wrap {
-    max-width: 1700px;
-    padding: 16px 24px;
-}
-
-.tbi .hero {
-    padding: 24px 32px;
-}
-
-.tbi .hero h1 {
-    font-size: clamp(32px, 4vw, 62px);
-}
-
-.tbi .clock strong {
-    font-size: clamp(65px, 8vw, 115px);
-}
-
-.tbi .sectionhead {
-    margin: 14px 0 8px;
-}
-
-.tbi .card {
-    padding: 14px 20px;
-}
-
-.tbi .metrics {
-    margin-top: 10px;
-}
-
-.tbi .metric {
-    padding: 10px 16px;
-}
-
-.tbi .stationbox {
-    padding: 8px 12px;
-}
-
-.tbi .feed li {
-    padding: 5px 0;
-}
-
-.tbi .notice {
-    margin: 8px 0;
-}
-
-.tbi .exit {
-    display: block !important;
-    position: fixed;
-    bottom: 12px;
-    right: 12px;
-    opacity: .7;
-    z-index: 3;
-}
-
-.tbi .winner {
-    font-size: clamp(22px, 3vw, 46px);
-    text-align: center;
-    background: #ffcf16;
-    color: #074568;
-}
-
-.tbi .rank h3 {
-    font-size: clamp(24px, 3vw, 40px);
-}
-
-.tbi .score {
-    font-size: clamp(36px, 4vw, 56px);
-}
-
-.tbi .bar {
-    height: 14px;
-}
-
-.tbi .hero .eyebrow {
-    color: #e5f4fc;
-}
-
-/* MOBILE VERSION */
-
-@media (max-width: 700px) {
-    .grid,
-    .jurygrid {
-        grid-template-columns: 1fr;
+'use strict';
+
+// ==========================================
+// CPF QR QUEST — TEAMS AND STATIONS
+// ==========================================
+
+const CLASSES = ['4A', '4B', '4C', '4D'];
+
+const COLORS = [
+    '#007bb6',
+    '#f15b2b',
+    '#009459',
+    '#c49a00'
+];
+
+const TEAMS = CLASSES.flatMap(c =>
+    Array.from({ length: 5 }, (_, i) =>
+        c + '-' + String(i + 1).padStart(2, '0')
+    )
+);
+
+const MISSIONS = [
+    ['basket', 'Basketball', '5 paniers collectifs'],
+    ['relais', 'Relais', '5 × 50 mètres'],
+    ['precision', 'Précision', 'Lancer vers une cible'],
+    ['logique', 'Énigme', 'Résoudre le défi logique'],
+    ['observation', 'Observation', 'Trouver les indices'],
+    ['collectif', 'Collectif', 'Défi d’équipe']
+];
+
+// ==========================================
+// ORIGINAL 20 QR CODES — CORRECTED
+// ==========================================
+
+const qrBits = [
+    "f9Y/KAh2ad0uo9t1dYOo4F/1B/AAVQ4pJxjIU3xKIhh1NQFW/R/bDMIlXWm6S0h1VdYgov1XTQE=",
+    "f8c/SAp2Sd2uqNt1dYOa4F/1B8gA0e0TdsM6K6ffcAxOpwHi0N9sCeJsXU2zi5N3MY0gMfkX3wE=",
+    "f9Y/KAl2cd0urtt1dYOs4F/1B/AAVQwpxhi8U3wVoDhONQFa/R/bDOIlXW+6S0h1XdYgov03TQE=",
+    "f8A/KAp2Fd2uottFdYOU4F/1BzgAQWlOled3X7tCPu/klwEm4J+rCDLaXa6ri5906fwg//oXUQA=",
+    "f94/aAl2Wd0uqdt1dYOg4F/1B/AAVQoptxg0V/yUIVgHPQFe/R/bDOIlXW+6S0h1RdYgo/0XTQE=",
+    "f9U/SAt2ad2ur9s1dYOa4F/1B+gA0etTZcNWO6fdsrw+pwHq0F9tCcJsXU2yC4N3KYkg8vk35wE=",
+    "f84/aAp2Vd2uq9tFdYOc4F/1BwgAQW+Ow+fXX7sdvQ+vnwEq4B+rCBLaXa6qi4904fggPPoXaQA=",
+    "f9c/aAl2Wd2urNuldIO04F/1B9gA7Vya9d9RJ+DXZXk9KQCWzN/HCwpUXXK8qyl1VZUgEfEXsgA=",
+    "f8o/SAp2fd2ur9tVdYOW4F/1BxgAfcgHUd9dWzuYfQ89IQAq4R+rCCpUXa+q6590TZUgfPo3aQA=",
+    "f9g/aAl2Md0up9t1dYOk4F/1B8AAVQrpkBgcU3xKI9gFPQFW/Z/bDMIlXW+7S1h1VdIgYf03dQE=",
+    "f8g/aAt2Yd0uoNs1dYOk4F/1B+AAVQoJ5Ri0UXxHI6gvNQFa/R/aDNIlXW+6i3h1XdQg4f1XdQE=",
+    "f9w/aAp2Kd0uqdt1dYOg4F/1B/AAVQyJ0RjwRfyb45hdNQFa/R/bDNIlXW+6C3h1VdQg4P1XdQE=",
+    "f80/CAl2Ed2ur9t1dYOW4F/1B8gA0e2zYcN2PSdRM6xdpwHi0N9sCdJsXU2zy6N3OY8gc/l35wE=",
+    "f98/SAt2Ld0uq9vFdYO64F/1B6AAxYDU9U3R61ZPN12+lwEK6N9xDoJwXcSwSy105f4gtPjX3wE=",
+    "f8U/SAl2Od2uqNt1dYOa4F/1B8gA0euzEMP+OafQsswUrwHm0N9sCdJsXU2zy6N3IY8gcvlX5wE=",
+    "f8o/aAt2Pd2uqdsldYOQ4F/1BzgAQW1uIufjWbuOfr+unwEq4J+rCALaXaiqS590+fog/PpXaQA=",
+    "f98/SAh2Rd0uqtuldYO24F/1B6AAxYZUtE19+9ZSto3cnwEK6N9xDqJwXcSxyx109fog9fiX3wE=",
+    "f8U/SAp2Ud2uqdsVdYOW4F/1B8gA0e0zUcNSKSfNMxx2pwHm0N9sCfJsXU2yS5N3MYsgM/kX5wE=",
+    "f9k/CAp2Kd2uqttVdYOa4F/1B9gA0e+z9cPqOSfP8Gx2rwHu0N9tCdJsXUuyy5N3KYsgM/lX5wE=",
+    "f8M/CAh2Pd0uqdvldYO64F/1B7AAxYTUEE3F69ZQdf3clwEC6N9wDoJwXcKxSx107fog9fjX3wE="
+];
+
+const QR = Object.fromEntries(
+    TEAMS.map((t, k) => {
+        const b = atob(qrBits[k]);
+        const path = [];
+
+        for (let i = 0; i < 441; i++) {
+            if (b.charCodeAt(i >> 3) & (1 << (i & 7))) {
+                path.push(
+                    `M${i % 21 + 4},${Math.floor(i / 21) + 4}h1v1h-1z`
+                );
+            }
+        }
+
+        return [t, [29, path.join(' ')]];
+    })
+);
+
+// ==========================================
+// APPLICATION STATE
+// ==========================================
+
+const $ = id => document.getElementById(id);
+
+const blank = () => ({
+    duration: 3600,
+    remaining: 3600,
+    endAt: null,
+    phase: 'ready',
+    events: []
+});
+
+let state = blank();
+let initialized = false;
+let jury = false;
+let team = null;
+let points = 50;
+let stream = null;
+let scanToken = 0;
+let lastCode = '';
+let lastScan = 0;
+let detector = null;
+
+try {
+    if ('BarcodeDetector' in window) {
+        detector = new BarcodeDetector({
+            formats: ['qr_code']
+        });
+    }
+} catch (e) {
+    detector = null;
+}
+
+let cloud = null;
+let cloudReady = false;
+let connected = false;
+let writing = false;
+let cloudAuth = null;
+let cloudRef = null;
+let clockOffset = 0;
+
+const cloudConfig = window.CPF_FIREBASE_CONFIG;
+
+// ==========================================
+// FIREBASE DATABASE
+// ==========================================
+
+function normalize(x) {
+    if (!x) return blank();
+
+    return {
+        ...blank(),
+        ...x,
+        events: Object.values(x.events || {}).filter(e =>
+            e &&
+            TEAMS.includes(e.team) &&
+            MISSIONS.some(m => m[0] === e.station) &&
+            [25, 50, 100].includes(e.points)
+        )
+    };
+}
+
+function now() {
+    return Date.now() + clockOffset;
+}
+
+function syncStatus(text) {
+    $('syncLabel').textContent = text;
+
+    $('publicNotice').textContent =
+        text +
+        ' · Résultats partagés entre les appareils. Aucun nom d’élève collecté.';
+}
+
+function canWrite() {
+    return !!(
+        cloudReady &&
+        connected &&
+        jury &&
+        cloudAuth?.currentUser?.email === 'admin@cpf.edu.lb' &&
+        !writing
+    );
+}
+
+async function save(fn, allowInit = false) {
+    if (!canWrite()) {
+        feedback(
+            'Base indisponible ou connexion non autorisée. Aucun point confirmé.',
+            'err'
+        );
+
+        return false;
     }
 
-    .wrap {
-        padding: 15px 12px 30px;
+    if (!initialized && !allowInit) {
+        feedback(
+            'Initialise la compétition dans Administration.',
+            'err'
+        );
+
+        return false;
     }
 
-    .hero {
-        padding: 20px;
-        gap: 16px;
-    }
+    writing = true;
 
-    .clock {
-        text-align: left;
-    }
+    try {
+        const result = await cloudRef.transaction(
+            raw => {
+                if ((!raw && !allowInit) || (raw && allowInit)) {
+                    return;
+                }
 
-    .metrics {
-        gap: 6px;
-    }
+                let s = normalize(raw);
 
-    .metric {
-        padding: 10px;
-    }
+                if (fn(s) === false) return;
 
-    .metric b {
-        font-size: 21px;
-    }
+                return s;
+            },
+            undefined,
+            false
+        );
 
-    .metric span {
-        font-size: 11px;
-    }
+        state = normalize(result.snapshot.val());
+        initialized = result.snapshot.exists();
 
-    .cards {
-        grid-template-columns: repeat(2, 1fr);
-    }
+        render();
 
-    .score {
-        font-size: 32px;
-    }
+        return result.committed;
 
-    .tbi .rank h3 {
-        font-size: 24px;
-    }
+    } catch (e) {
+        feedback(
+            'Échec de l’enregistrement : ' + e.message,
+            'err'
+        );
 
-    .tbi .score {
-        font-size: 36px;
+        return false;
+
+    } finally {
+        writing = false;
+
+        renderClock();
+        updateSelection();
     }
 }
 
-@media (max-width: 760px) {
-    .stationgrid {
-        grid-template-columns: repeat(3, 1fr);
+// ==========================================
+// TIMER
+// ==========================================
+
+function remaining() {
+    return state.endAt
+        ? Math.max(
+            0,
+            Math.ceil((state.endAt - now()) / 1000)
+        )
+        : state.remaining;
+}
+
+function phase() {
+    return state.phase === 'running' && remaining() === 0
+        ? 'finished'
+        : state.phase;
+}
+
+function fmt(n) {
+    return (
+        String(Math.floor(n / 60)).padStart(2, '0') +
+        ':' +
+        String(n % 60).padStart(2, '0')
+    );
+}
+
+function label(c) {
+    return c.slice(0, 1) + 'e ' + c.slice(1);
+}
+
+function mission(id) {
+    return MISSIONS.find(m => m[0] === id);
+}
+
+function validFor(t, m) {
+    return state.events.some(
+        e => e.team === t && e.station === m
+    );
+}
+
+function eventLine(e) {
+    return `
+        <li>
+            <span>
+                <strong>
+                    ${label(e.team.slice(0, 2))}
+                    · Équipe ${Number(e.team.slice(3))}
+                </strong>
+                — ${mission(e.station)?.[1] || 'Mission'}
+            </span>
+            <b>+${e.points} pts</b>
+        </li>
+    `;
+}
+
+function renderClock() {
+    const r = remaining();
+    const p = phase();
+
+    $('clock').textContent =
+        initialized ? fmt(r) : '--:--';
+
+    $('adminClock').textContent =
+        initialized ? fmt(r) : '--:--';
+
+    $('clockLabel').textContent = {
+        ready: 'En attente du départ',
+        running: 'Temps restant',
+        paused: 'Chronomètre en pause',
+        finished: 'Compétition terminée'
+    }[p];
+
+    $('status').textContent = {
+        ready: '● En attente',
+        running: '● En cours',
+        paused: '● En pause',
+        finished: '● Terminé'
+    }[p];
+
+    $('status').classList.toggle(
+        'live',
+        p === 'running'
+    );
+
+    $('duration').disabled = p !== 'ready';
+
+    if (!initialized || !cloudReady) {
+        $('clockLabel').textContent = cloudReady
+            ? 'En attente d’initialisation'
+            : 'Connexion Firebase';
+
+        $('status').textContent = cloudReady
+            ? '● À initialiser'
+            : '● Connexion';
     }
 
-    .school-logo {
-        width: 130px;
+    $('startRace').disabled =
+        !canWrite() ||
+        !initialized ||
+        p === 'running' ||
+        p === 'finished';
+
+    $('pauseRace').disabled =
+        !canWrite() ||
+        !initialized ||
+        p !== 'running';
+
+    $('finishRace').disabled =
+        !canWrite() ||
+        !initialized ||
+        p === 'finished';
+
+    ['resetTimer', 'undo', 'resetAll'].forEach(id => {
+        $(id).disabled = !canWrite() || !initialized;
+    });
+
+    $('initRace').disabled =
+        !canWrite() || initialized;
+}
+
+// ==========================================
+// PUBLIC SCOREBOARD AND TBI
+// ==========================================
+
+function render() {
+    renderClock();
+
+    const scores = CLASSES.map((c, i) => {
+        const ev = state.events.filter(
+            e => e.team.startsWith(c + '-')
+        );
+
+        return {
+            c,
+            color: COLORS[i],
+
+            score: ev.reduce(
+                (a, e) => a + e.points,
+                0
+            ),
+
+            count: ev.length,
+
+            done: TEAMS.filter(t =>
+                t.startsWith(c + '-') &&
+                MISSIONS.every(m =>
+                    ev.some(e =>
+                        e.team === t &&
+                        e.station === m[0]
+                    )
+                )
+            ).length
+        };
+
+    }).sort(
+        (a, b) =>
+            b.score - a.score ||
+            b.count - a.count ||
+            a.c.localeCompare(b.c)
+    );
+
+    $('ranks').innerHTML = scores.map(s => {
+        const rank = 1 + scores.filter(v =>
+            v.score > s.score ||
+            (
+                v.score === s.score &&
+                v.count > s.count
+            )
+        ).length;
+
+        return `
+            <div class="card">
+                <div class="rank">
+                    <span class="medal">${rank}</span>
+
+                    <div>
+                        <h3>${label(s.c)}</h3>
+                        <p>
+                            ${s.done}/5 équipes ont terminé
+                        </p>
+                    </div>
+
+                    <div class="score">
+                        ${initialized
+                            ? s.score.toLocaleString('fr-FR')
+                            : '—'}
+                        <small>pts</small>
+                    </div>
+                </div>
+
+                <div class="bar">
+                    <i style="
+                        width:${s.count / 30 * 100}%;
+                        background:${s.color}
+                    "></i>
+                </div>
+
+                <div class="meta">
+                    <span>${s.count}/30 missions</span>
+                    <span>
+                        ${Math.round(s.count / 30 * 100)} %
+                    </span>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    $('stationProgress').innerHTML =
+        MISSIONS.map((m, i) => {
+
+            const n = state.events.filter(
+                e => e.station === m[0]
+            ).length;
+
+            return `
+                <div class="stationbox">
+                    ${i + 1}. ${m[1]}
+
+                    <b>${initialized ? n : '—'}/20</b>
+
+                    <div class="bar">
+                        <i style="
+                            width:${n * 5}%;
+                            background:#007bb6
+                        "></i>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+    $('totalMissions').textContent =
+        (initialized ? state.events.length : '—') +
+        ' / 120';
+
+    $('totalPoints').textContent = initialized
+        ? state.events.reduce(
+            (a, e) => a + e.points,
+            0
+        ).toLocaleString('fr-FR')
+        : '—';
+
+    $('feed').innerHTML =
+        state.events
+            .slice(-4)
+            .reverse()
+            .map(eventLine)
+            .join('') ||
+        '<li class="muted">Les premières validations apparaîtront ici.</li>';
+
+    $('history').innerHTML =
+        state.events
+            .slice()
+            .reverse()
+            .map(eventLine)
+            .join('') ||
+        '<li class="muted">Aucune validation.</li>';
+
+    const last = state.events.at(-1);
+
+    $('last').textContent = last
+        ? last.team +
+            ' · ' +
+            mission(last.station)[1] +
+            ' · +' +
+            last.points +
+            ' pts'
+        : 'Aucune validation.';
+
+    const top = scores.filter(s =>
+        s.score === scores[0].score &&
+        s.count === scores[0].count
+    );
+
+    $('winner').hidden =
+        phase() !== 'finished' ||
+        !state.events.length;
+
+    $('winner').textContent = top.length === 1
+        ? '🏆 Victoire de la ' + label(top[0].c) + ' !'
+        : '🏆 Égalité : ' +
+            top.map(s => label(s.c)).join(' et ');
+
+    updateSelection();
+}
+
+// ==========================================
+// JURY FEEDBACK
+// ==========================================
+
+function feedback(msg, type = '') {
+    $('feedback').textContent = msg;
+
+    $('feedback').className =
+        'feedback ' + type;
+}
+
+function updateSelection() {
+    $('chosen').textContent = team
+        ? label(team.slice(0, 2)) +
+            ' · ' +
+            Number(team.slice(3))
+        : '—';
+
+    const m = mission($('station').value);
+
+    $('missionInfo').textContent = m
+        ? m[1] +
+            ' — ' +
+            m[2] +
+            (
+                team && validFor(team, m[0])
+                    ? ' · Déjà validée'
+                    : ''
+            )
+        : '';
+
+    $('validate').disabled =
+        !canWrite() ||
+        !initialized ||
+        !team ||
+        validFor(team, $('station').value) ||
+        phase() !== 'running';
+}
+
+// ==========================================
+// QR RECOGNITION
+// ==========================================
+
+function selectTeam(raw) {
+    const s = String(raw || '')
+        .trim()
+        .toUpperCase()
+        .replace(/^CPFQ:\s*/, '');
+
+    if (!TEAMS.includes(s)) {
+        team = null;
+
+        updateSelection();
+
+        feedback(
+            'QR détecté, mais non reconnu. Utilise un dossard CPF QR Quest.',
+            'err'
+        );
+
+        return;
     }
 
-    .brand {
-        font-size: 16px;
+    team = s;
+
+    updateSelection();
+
+    if (!jury || !cloudAuth?.currentUser) {
+        feedback(
+            s + ' détecté — connecte-toi au portail jury.',
+            'err'
+        );
+
+        return;
     }
 
-    .tbi .wrap {
-        padding: 12px;
+    if (!cloudReady || !connected) {
+        feedback(
+            s + ' détecté — Firebase hors ligne ou accès refusé. Aucun point enregistré.',
+            'err'
+        );
+
+        return;
+    }
+
+    if (!initialized) {
+        feedback(
+            s + ' détecté — initialise la compétition dans Administration.',
+            'err'
+        );
+
+        return;
+    }
+
+    if (phase() !== 'running') {
+        feedback(
+            s + ' détecté — démarre le chronomètre dans Administration. Aucun point enregistré.',
+            'err'
+        );
+
+        return;
+    }
+
+    if (validFor(s, $('station').value)) {
+        feedback(
+            s + ' : mission déjà validée.',
+            'err'
+        );
+
+        return;
+    }
+
+    feedback(
+        '✓ ' + s + ' reconnu.',
+        'ok'
+    );
+
+    if ($('auto').checked) {
+        validate();
     }
 }
 
-/* PRINTABLE QR CODES */
+// ==========================================
+// AUTOMATIC VALIDATION
+// ==========================================
 
-@media print {
-    body {
-        background: white;
-    }
+async function validate() {
+    if (!jury || !team || writing) return;
 
-    header,
-    .tabs,
-    .noprint,
-    .exit,
-    .school-logo,
-    .modal {
-        display: none !important;
-    }
+    const t = team;
+    const m = $('station').value;
+    const p = points;
 
-    .wrap {
-        padding: 0;
-    }
+    let reason = '';
 
-    #public,
-    #juryScan,
-    #juryAdmin {
-        display: none !important;
-    }
+    const ok = await save(s => {
+        reason = '';
 
-    #jury,
-    #juryCards {
-        display: block !important;
-    }
+        if (
+            s.phase !== 'running' ||
+            !s.endAt ||
+            s.endAt <= now()
+        ) {
+            reason = 'La compétition doit être en cours.';
 
-    .cards {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
-    }
+            return false;
+        }
 
-    .qr {
-        border: 1px dashed #777;
-        box-shadow: none;
-        padding: 5px;
-    }
+        if (
+            s.events.some(e =>
+                e.team === t &&
+                e.station === m
+            )
+        ) {
+            reason = 'Mission déjà validée.';
 
-    .qr svg {
-        max-width: 115px;
-    }
+            return false;
+        }
 
-    .qr strong {
-        font-size: 16px;
-    }
+        s.events.push({
+            team: t,
+            station: m,
+            points: p,
+            at: now()
+        });
+    });
 
-    .qr p {
-        font-size: 9px;
-    }
+    if (ok) {
+        team = null;
 
-    @page {
-        margin: 10mm;
-        size: A4 portrait;
+        updateSelection();
+
+        feedback(
+            '✓ ' + t + ' · +' + p +
+            ' points enregistrés. Prêt pour le suivant.',
+            'ok'
+        );
+
+        navigator.vibrate?.(70);
+
+    } else if (reason) {
+        feedback(reason, 'err');
     }
 }
 
-/* REMOVE CONFIGURATION BUTTON */
+// ==========================================
+// CAMERA SCANNER
+// ==========================================
 
-#cloudBtn {
-    display: none !important;
+async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        feedback(
+            'Caméra indisponible. Ouvre le site HTTPS dans Safari ou Chrome, ou utilise la photo / saisie manuelle.',
+            'err'
+        );
+
+        return;
+    }
+
+    if (
+        typeof window.jsQR !== 'function' &&
+        !detector
+    ) {
+        feedback(
+            'Lecteur QR non chargé. Actualise la page après publication GitHub Actions.',
+            'err'
+        );
+
+        return;
+    }
+
+    const token = ++scanToken;
+
+    $('startCamera').disabled = true;
+
+    lastCode = '';
+    lastScan = 0;
+
+    try {
+        const s =
+            await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: {
+                        ideal: 'environment'
+                    },
+                    width: {
+                        ideal: 1280
+                    },
+                    height: {
+                        ideal: 720
+                    }
+                },
+                audio: false
+            });
+
+        if (token !== scanToken || !jury) {
+            s.getTracks().forEach(t => t.stop());
+
+            return;
+        }
+
+        stream = s;
+
+        const v = $('video');
+
+        v.srcObject = s;
+
+        v.setAttribute('playsinline', '');
+
+        v.muted = true;
+        v.hidden = false;
+
+        $('target').hidden = false;
+        $('cameraHint').hidden = true;
+
+        await v.play();
+
+        if (token !== scanToken) return;
+
+        $('stopCamera').disabled = false;
+
+        feedback(
+            'Caméra active — présente un QR entier, à 15–30 cm environ.'
+        );
+
+        scanLoop(token);
+
+    } catch (e) {
+        if (token === scanToken) {
+            stopCamera();
+
+            feedback(
+                'Caméra : ' +
+                (
+                    e.name === 'NotAllowedError'
+                    ? 'Autorisation refusée. Autorise la caméra dans les paramètres du navigateur.'
+                    : e.message
+                ) +
+                ' Utilise aussi la photo ou la saisie manuelle.',
+                'err'
+            );
+        }
+    }
+}
+
+function stopCamera() {
+    scanToken++;
+
+    if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+    }
+
+    stream = null;
+
+    $('video').srcObject = null;
+    $('video').hidden = true;
+
+    $('target').hidden = true;
+    $('cameraHint').hidden = false;
+
+    $('startCamera').disabled = false;
+    $('stopCamera').disabled = true;
+
+    lastCode = '';
+    lastScan = 0;
+}
+
+// ==========================================
+// QR DECODER
+// ==========================================
+
+function decodeFrame(
+    source,
+    w,
+    h,
+    maxWidth = 1280
+) {
+    if (
+        typeof window.jsQR !== 'function' ||
+        !w ||
+        !h
+    ) {
+        return '';
+    }
+
+    const c = $('canvas');
+
+    const scale = Math.min(
+        1,
+        maxWidth / Math.max(w, h)
+    );
+
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+
+    const ctx = c.getContext('2d', {
+        willReadFrequently: true
+    });
+
+    ctx.drawImage(
+        source,
+        0,
+        0,
+        c.width,
+        c.height
+    );
+
+    const d = ctx.getImageData(
+        0,
+        0,
+        c.width,
+        c.height
+    );
+
+    return window.jsQR(
+        d.data,
+        d.width,
+        d.height,
+        {
+            inversionAttempts: 'attemptBoth'
+        }
+    )?.data || '';
+}
+
+// ==========================================
+// CONTINUOUS AUTOMATIC SCANNING
+// ==========================================
+
+async function scanLoop(token) {
+    if (token !== scanToken || !stream) return;
+
+    let raw = '';
+
+    try {
+        const v = $('video');
+
+        if (
+            v.readyState >= 2 &&
+            v.videoWidth
+        ) {
+            if (detector) {
+                try {
+                    const r =
+                        await detector.detect(v);
+
+                    raw = r[0]?.rawValue || '';
+
+                } catch (e) {
+                    detector = null;
+                }
+            }
+
+            if (!raw) {
+                raw = decodeFrame(
+                    v,
+                    v.videoWidth,
+                    v.videoHeight
+                );
+            }
+        }
+
+    } catch (e) {
+        if (token === scanToken) {
+            feedback(
+                'Erreur de lecture QR : ' + e.message,
+                'err'
+            );
+        }
+    }
+
+    if (token !== scanToken || !stream) return;
+
+    if (raw) {
+        const signature =
+            raw +
+            '|' + $('station').value +
+            '|' + phase() +
+            '|' + initialized +
+            '|' + connected +
+            '|' + cloudReady;
+
+        if (!writing && signature !== lastCode) {
+            lastCode = signature;
+
+            selectTeam(raw);
+        }
+
+        lastScan = Date.now();
+
+    } else if (Date.now() - lastScan > 850) {
+        lastCode = '';
+    }
+
+    setTimeout(
+        () => scanLoop(token),
+        160
+    );
+}
+
+// ==========================================
+// SCAN QR FROM PHOTO
+// ==========================================
+
+const photoLabel =
+    document.createElement('label');
+
+photoLabel.className = 'formlabel';
+
+photoLabel.textContent =
+    'Autre méthode : scanner une photo du QR';
+
+const photoInput =
+    document.createElement('input');
+
+photoInput.type = 'file';
+photoInput.accept = 'image/*';
+photoInput.style.display = 'block';
+
+photoLabel.appendChild(photoInput);
+
+$('feedback').before(photoLabel);
+
+photoInput.onchange = async () => {
+    const file = photoInput.files?.[0];
+
+    if (!file) return;
+
+    stopCamera();
+
+    const u = URL.createObjectURL(file);
+
+    try {
+        const img = new Image();
+
+        img.src = u;
+
+        await img.decode();
+
+        if (!jury) return;
+
+        let raw = '';
+
+        if (detector) {
+            try {
+                raw =
+                    (await detector.detect(img))[0]?.rawValue ||
+                    '';
+
+            } catch (e) {}
+        }
+
+        if (!raw) {
+            raw = decodeFrame(
+                img,
+                img.naturalWidth,
+                img.naturalHeight,
+                1800
+            );
+        }
+
+        if (raw) {
+            selectTeam(raw);
+
+        } else {
+            feedback(
+                'Aucun QR trouvé dans cette photo. Prends une photo nette et bien éclairée.',
+                'err'
+            );
+        }
+
+    } catch (e) {
+        feedback(
+            'Photo illisible : ' + e.message,
+            'err'
+        );
+
+    } finally {
+        URL.revokeObjectURL(u);
+
+        photoInput.value = '';
+    }
+};
+
+// ==========================================
+// PUBLIC AND JURY INTERFACES
+// ==========================================
+
+function showPublic() {
+    stopCamera();
+
+    $('jury').hidden = true;
+    $('public').hidden = false;
+
+    render();
+}
+
+function showJury(name = 'Scan') {
+    exitTbi();
+
+    $('public').hidden = true;
+    $('jury').hidden = false;
+
+    tab(name);
+
+    render();
+}
+
+function tab(name) {
+    if (name !== 'Scan') {
+        stopCamera();
+    }
+
+    ['Scan', 'Cards', 'Admin'].forEach(n => {
+        $('jury' + n).hidden = n !== name;
+    });
+
+    document.querySelectorAll('[data-tab]')
+        .forEach(b => {
+            b.classList.toggle(
+                'active',
+                b.dataset.tab === name
+            );
+        });
+}
+
+function tbi() {
+    showPublic();
+
+    document.body.classList.add('tbi');
+
+    if (!document.fullscreenElement) {
+        document.documentElement
+            .requestFullscreen?.()
+            .catch(() => {});
+    }
+}
+
+function exitTbi() {
+    document.body.classList.remove('tbi');
+
+    if (document.fullscreenElement) {
+        document.exitFullscreen?.()
+            .catch(() => {});
+    }
+}
+
+// ==========================================
+// STATION SELECTION
+// ==========================================
+
+$('station').innerHTML = MISSIONS.map(m =>
+    `<option value="${m[0]}">${m[1]}</option>`
+).join('');
+
+$('station').onchange = () => {
+    team = null;
+    lastCode = '';
+
+    updateSelection();
+
+    feedback(
+        'Station modifiée. Prêt à scanner.'
+    );
+};
+
+// ==========================================
+// PRINTABLE QR CARDS
+// ==========================================
+
+$('qrCards').innerHTML = TEAMS.map(t => {
+    const [n, d] = QR[t];
+
+    return `
+        <div class="qr">
+            <strong>
+                ${label(t.slice(0, 2))}
+                · Éq. ${Number(t.slice(3))}
+            </strong>
+
+            <svg
+                viewBox="0 0 ${n} ${n}"
+                xmlns="http://www.w3.org/2000/svg"
+                shape-rendering="crispEdges"
+                aria-label="QR ${t}"
+            >
+                <rect
+                    width="${n}"
+                    height="${n}"
+                    fill="white"
+                />
+
+                <path d="${d}" fill="black"/>
+            </svg>
+
+            <strong style="font-size:13px">
+                ${t}
+            </strong>
+
+            <p>Présenter ce QR au jury</p>
+        </div>
+    `;
+}).join('');
+
+// ==========================================
+// FIREBASE AUTHENTICATION
+// ==========================================
+
+const requestedView =
+    new URLSearchParams(location.search)
+        .get('view');
+
+let loginTab = requestedView === 'admin'
+    ? 'Admin'
+    : 'Scan';
+
+function openLogin(name = 'Scan') {
+    loginTab = name;
+
+    if (jury) {
+        showJury(name);
+
+        return;
+    }
+
+    exitTbi();
+
+    $('login').hidden = false;
+
+    $('username').value = 'admin@cpf.edu.lb';
+
+    $('password').value = '';
+
+    $('loginError').hidden = true;
+
+    $('password').focus();
+}
+
+$('juryBtn').onclick = () => {
+    openLogin('Scan');
+};
+
+$('closeLogin').onclick = () => {
+    $('login').hidden = true;
+};
+
+$('loginForm').onsubmit = async e => {
+    e.preventDefault();
+
+    $('loginError').hidden = true;
+
+    try {
+        if (!cloudAuth) {
+            throw Error(
+                'Firebase pas encore chargé. Vérifie la connexion.'
+            );
+        }
+
+        await cloudAuth.signInWithEmailAndPassword(
+            'admin@cpf.edu.lb',
+            $('password').value
+        );
+
+        $('password').value = '';
+
+        jury = true;
+
+        $('auto').checked = true;
+
+        $('login').hidden = true;
+
+        showJury(loginTab);
+
+    } catch (err) {
+        $('loginError').textContent = err.message;
+        $('loginError').hidden = false;
+    }
+};
+
+$('logout').onclick = () => {
+    jury = false;
+    team = null;
+
+    $('auto').checked = true;
+
+    cloudAuth?.signOut();
+
+    showPublic();
+};
+
+// ==========================================
+// INTERFACE BUTTONS
+// ==========================================
+
+$('publicBtn').onclick = showPublic;
+
+$('tbiBtn').onclick = tbi;
+
+$('exitTbi').onclick = exitTbi;
+
+document.querySelectorAll('[data-tab]')
+    .forEach(b => {
+        b.onclick = () => tab(b.dataset.tab);
+    });
+
+$('startCamera').onclick = startCamera;
+
+$('stopCamera').onclick = stopCamera;
+
+$('manualBtn').onclick = () => {
+    selectTeam($('manual').value);
+
+    $('manual').value = '';
+};
+
+$('manual').onkeydown = e => {
+    if (e.key === 'Enter') {
+        $('manualBtn').click();
+    }
+};
+
+$('clearTeam').onclick = () => {
+    team = null;
+    lastCode = '';
+
+    updateSelection();
+
+    feedback('Prêt à scanner.');
+};
+
+document.querySelectorAll('[data-points]')
+    .forEach(b => {
+        b.onclick = () => {
+            points = Number(b.dataset.points);
+
+            document
+                .querySelectorAll('[data-points]')
+                .forEach(x => {
+                    x.classList.toggle(
+                        'active',
+                        x === b
+                    );
+                });
+        };
+    });
+
+$('validate').onclick = validate;
+
+$('print').onclick = () => {
+    window.print();
+};
+
+// ==========================================
+// ADMINISTRATION — START
+// ==========================================
+
+$('startRace').onclick = () => save(s => {
+    if (s.phase === 'ready') {
+        const n = Math.max(
+            1,
+            Math.min(
+                180,
+                Number($('duration').value) || 60
+            )
+        );
+
+        s.duration = n * 60;
+        s.remaining = n * 60;
+    }
+
+    if (
+        s.phase === 'ready' ||
+        s.phase === 'paused'
+    ) {
+        s.endAt =
+            now() + s.remaining * 1000;
+
+        s.phase = 'running';
+    }
+});
+
+// ==========================================
+// ADMINISTRATION — PAUSE
+// ==========================================
+
+$('pauseRace').onclick = () => save(s => {
+    if (s.phase === 'running') {
+        s.remaining = s.endAt
+            ? Math.max(
+                0,
+                Math.ceil(
+                    (s.endAt - now()) / 1000
+                )
+            )
+            : s.remaining;
+
+        s.endAt = null;
+
+        s.phase = s.remaining
+            ? 'paused'
+            : 'finished';
+    }
+});
+
+// ==========================================
+// ADMINISTRATION — FINISH
+// ==========================================
+
+$('finishRace').onclick = () => save(s => {
+    s.remaining = 0;
+    s.endAt = null;
+    s.phase = 'finished';
+});
+
+// ==========================================
+// ADMINISTRATION — RESET TIMER
+// ==========================================
+
+$('resetTimer').onclick = () => {
+    if (
+        confirm(
+            'Remettre le chrono à zéro sans effacer les scores ?'
+        )
+    ) {
+        save(s => {
+            s.remaining = s.duration;
+            s.endAt = null;
+            s.phase = 'ready';
+
+            $('duration').value =
+                s.duration / 60;
+        });
+    }
+};
+
+// ==========================================
+// ADMINISTRATION — UNDO
+// ==========================================
+
+$('undo').onclick = () => {
+    if (
+        state.events.length &&
+        confirm(
+            'Annuler la dernière validation ?'
+        )
+    ) {
+        save(s => s.events.pop());
+    }
+};
+
+// ==========================================
+// ADMINISTRATION — RESET ALL
+// ==========================================
+
+$('resetAll').onclick = () => {
+    if (
+        confirm(
+            'Effacer tous les scores et réinitialiser la compétition ?'
+        )
+    ) {
+        save(s => {
+            Object.assign(s, blank());
+
+            $('duration').value = 60;
+        });
+    }
+};
+
+// ==========================================
+// INITIALIZE COMPETITION
+// ==========================================
+
+$('initRace').onclick = async () => {
+    const ok = await save(raw => {
+        Object.assign(raw, blank());
+    }, true);
+
+    if (ok) {
+        alert('Compétition initialisée.');
+    }
+};
+
+// ==========================================
+// EXPORT RESULTS
+// ==========================================
+
+$('exportCsv').onclick = () => {
+    const csv =
+        'Equipe;Station;Points;Date\n' +
+        state.events.map(e => [
+            e.team,
+            e.station,
+            e.points,
+            new Date(e.at).toISOString()
+        ].join(';')).join('\n');
+
+    const url = URL.createObjectURL(
+        new Blob(
+            ['\uFEFF' + csv],
+            {
+                type: 'text/csv;charset=utf-8'
+            }
+        )
+    );
+
+    const a = document.createElement('a');
+
+    a.href = url;
+
+    a.download =
+        'CPF-QR-QUEST-resultats.csv';
+
+    a.click();
+
+    setTimeout(
+        () => URL.revokeObjectURL(url),
+        1000
+    );
+};
+
+// ==========================================
+// SHARE WEBSITE AND TBI
+// ==========================================
+
+function sharedURL(view) {
+    const u = new URL(location.href);
+
+    u.search = '';
+
+    if (view) {
+        u.searchParams.set('view', view);
+    }
+
+    return u.href;
+}
+
+$('openDisplay').onclick = () => {
+    window.open(
+        sharedURL('tbi'),
+        '_blank',
+        'noopener'
+    );
+};
+
+$('copyShared').onclick = async () => {
+    const link = sharedURL();
+
+    try {
+        await navigator.clipboard.writeText(link);
+
+        alert('Lien copié.');
+
+    } catch (e) {
+        prompt('Copie ce lien :', link);
+    }
+};
+
+// ==========================================
+// CONFIGURATION — BUTTON HIDDEN BY CSS
+// ==========================================
+
+$('cloudBtn').onclick = () => {
+    $('cloudModal').hidden = false;
+};
+
+$('cloudClose').onclick = () => {
+    $('cloudModal').hidden = true;
+};
+
+$('copyRules').onclick = async () => {
+    try {
+        await navigator.clipboard.writeText(
+            $('rulesText').value
+        );
+
+        alert('Règles copiées.');
+
+    } catch (e) {
+        $('rulesText').focus();
+        $('rulesText').select();
+
+        alert('Copie le texte sélectionné.');
+    }
+};
+
+// ==========================================
+// REAL-TIME FIREBASE CONNECTION
+// ==========================================
+
+async function connectCloud() {
+    try {
+        syncStatus('Connexion Firebase…');
+
+        if (!cloudConfig?.apiKey) {
+            throw Error(
+                'Configuration absente : configure FIREBASE_API_KEY dans GitHub Actions et publie via le workflow.'
+            );
+        }
+
+        if (!window.firebase) {
+            throw Error(
+                'SDK Firebase absent : publie via GitHub Actions.'
+            );
+        }
+
+        cloud = window.firebase.initializeApp(
+            cloudConfig
+        );
+
+        cloudAuth = cloud.auth();
+
+        const db = cloud.database();
+
+        cloudRef = db.ref(
+            'cpfQuestOfficial/state'
+        );
+
+        cloudAuth.onAuthStateChanged(user => {
+            jury =
+                user?.email === 'admin@cpf.edu.lb';
+
+            if (!jury && !$('jury').hidden) {
+                showPublic();
+            }
+
+            if (jury && !$('login').hidden) {
+                $('login').hidden = true;
+
+                showJury(loginTab);
+            }
+
+            render();
+        });
+
+        db.ref('.info/serverTimeOffset')
+            .on('value', s => {
+                clockOffset = s.val() || 0;
+            });
+
+        db.ref('.info/connected')
+            .on('value', s => {
+                connected = s.val() === true;
+
+                syncStatus(
+                    connected && cloudReady
+                        ? (
+                            initialized
+                                ? '● En direct'
+                                : 'Connecté — initialise la compétition'
+                        )
+                        : connected
+                            ? 'Chargement des scores…'
+                            : 'Hors ligne — aucune validation confirmée'
+                );
+
+                render();
+            });
+
+        cloudRef.on(
+            'value',
+            s => {
+                state = normalize(s.val());
+
+                initialized = s.exists();
+
+                cloudReady = true;
+
+                syncStatus(
+                    connected
+                        ? (
+                            initialized
+                                ? '● En direct'
+                                : 'Connecté — initialise la compétition'
+                        )
+                        : 'Hors ligne'
+                );
+
+                render();
+            },
+
+            err => {
+                cloudReady = false;
+
+                syncStatus(
+                    'Accès refusé : publie les règles dans Firebase'
+                );
+
+                console.error(err);
+
+                render();
+            }
+        );
+
+    } catch (err) {
+        syncStatus(
+            'Connexion Firebase impossible : ' +
+            err.message
+        );
+
+        console.error(err);
+
+        render();
+    }
+}
+
+// ==========================================
+// CONNECTION DIAGNOSTIC — 15 SECONDS
+// ==========================================
+
+setTimeout(() => {
+    if (!connected || !cloudReady) {
+        const current =
+            $('syncLabel').textContent;
+
+        if (
+            !/Accès refusé|Connexion Firebase impossible/
+                .test(current)
+        ) {
+            syncStatus(
+                'Firebase : connexion non établie. Vérifie Internet, la publication GitHub Actions et les règles Firebase.'
+            );
+        }
+    }
+}, 15000);
+
+// ==========================================
+// START APPLICATION
+// ==========================================
+
+window.addEventListener(
+    'pagehide',
+    stopCamera
+);
+
+let expiredShown = false;
+
+setInterval(() => {
+    renderClock();
+
+    const expired =
+        state.phase === 'running' &&
+        remaining() === 0;
+
+    if (expired && !expiredShown) {
+        render();
+    }
+
+    expiredShown = expired;
+
+}, 250);
+
+$('auto').checked = true;
+
+connectCloud();
+
+if (requestedView === 'tbi') {
+    document.body.classList.add('tbi');
+}
+
+render();
+
+if (
+    requestedView === 'admin' ||
+    requestedView === 'jury'
+) {
+    openLogin(
+        requestedView === 'admin'
+            ? 'Admin'
+            : 'Scan'
+    );
+}
+
+if (requestedView === 'setup') {
+    $('cloudModal').hidden = false;
 }
