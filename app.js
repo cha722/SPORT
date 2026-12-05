@@ -299,130 +299,38 @@ async function save(change,init=false) {
 
 // NOUVELLE INTERFACE JURY
 
-$('juryScan').innerHTML = `
-    <div class="card stack">
-        <h2>Scanner les deux équipes</h2>
-
-        <label>
-            Station du jury
-
-            <select id="station">
-                ${STATIONS.map((n,i)=>
-                    `<option value="${i}">${n}</option>`
-                ).join('')}
-            </select>
-        </label>
-
-        <label>
-            Rotation
-
-            <select id="juryRound">
-                ${ROUNDS.map((_,i)=>
-                    `<option value="${i}">
-                        Rotation ${i+1}
-                    </option>`
-                ).join('')}
-            </select>
-        </label>
-
-        <label class="checkboxline">
-            <input
-                type="checkbox"
-                id="followRound"
-                checked
-            >
-            Suivre la rotation en direct
-        </label>
-
-        <div id="matchTeams" class="matchTeams"></div>
-
-        <div
-            id="feedback"
-            class="feedback"
-            role="status"
-        >
-            Prêt à scanner.
-        </div>
-
-        <div class="camera">
-            <p id="cameraHint">
-                Active la caméra puis présente les dossards.
-            </p>
-
-            <video
-                id="video"
-                hidden
-                muted
-                playsinline
-            ></video>
-
-            <div
-                class="target"
-                id="target"
-                hidden
-            ></div>
-        </div>
-
-        <div class="actions">
-            <button id="startCamera">
-                Activer la caméra
-            </button>
-
-            <button
-                class="secondary"
-                id="stopCamera"
-                disabled
-            >
-                Arrêter
-            </button>
-        </div>
-
-        <label>
-            Code manuel
-
-            <div class="manualrow">
-                <input
-                    id="manual"
-                    placeholder="4C-01"
-                    autocomplete="off"
-                    autocapitalize="characters"
-                >
-
-                <button id="manualBtn">OK</button>
-            </div>
-        </label>
-
-        <label>
-            Scanner une photo
-
-            <input
-                id="photo"
-                type="file"
-                accept="image/*"
-            >
-        </label>
-
-        <button id="clearTeam" class="ghost">
-            Effacer les deux scans
-        </button>
-    </div>
-
-    <div class="card stack" id="resultPanel">
-        <h2>Résultat du duel</h2>
-
-        <p class="muted" id="missionInfo"></p>
-
-        <div id="resultButtons" class="stack"></div>
-
-        <p>
-            Victoire : 100 pts ·
-            Égalité : 50 pts chacun ·
-            Défaite : 25 pts.
-        </p>
-
-        <div id="last" class="muted"></div>
-    </div>
-`;
+$('juryScan').classList.add('expressJury');
+$('juryScan').innerHTML =
+    '<div class="card stack juryExpressCard">'+
+    '<div><div class="eyebrow" style="color:var(--blue)">PORTAIL JURY</div><h2>1. Choisissez votre station</h2><p class="muted">Les équipes sont affichées automatiquement. Aucun scan obligatoire.</p></div>'+
+    '<label>Station du jury<select id="station">'+STATIONS.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select></label>'+
+    '<div class="juryRotation"><label>Rotation<select id="juryRound">'+ROUNDS.map((_,i)=>'<option value="'+i+'">Rotation '+(i+1)+'/6</option>').join('')+'</select></label>'+
+    '<label class="checkboxline"><input type="checkbox" id="followRound" checked> Suivre le direct</label></div>'+
+    '<button type="button" class="secondary" id="previousPending" hidden>Duel précédent à saisir</button>'+
+    '<div id="matchTeams" class="matchTeams"></div>'+
+    '<section id="resultPanel" class="stack"><h2>2. Qui a gagné ?</h2><p id="missionInfo" class="muted" role="status"></p>'+
+    '<div id="resultButtons" class="stack"></div><p class="muted scoreLegend">Victoire : 100 pts · Égalité : 50 pts chacun · Défaite : 25 pts</p></section>'+
+    '<div id="feedback" class="feedback" role="status" aria-live="polite">Choisissez votre station, puis le résultat.</div>'+
+    '<details id="optionalScanner" class="optionalScanner"><summary>QR code — vérification facultative</summary><div class="stack scannerContent">'+
+    '<p class="muted">Scannez un ou deux dossards pour vérifier les équipes, ou saisissez leur code. Le scan ne bloque pas la saisie des résultats.</p>'+
+    '<div class="camera"><p id="cameraHint">Activez la caméra puis présentez le dossard.</p><video id="video" hidden muted playsinline></video><div class="target" id="target" hidden></div></div>'+
+    '<div class="actions"><button id="startCamera">Activer la caméra</button><button class="secondary" id="stopCamera" disabled>Arrêter</button></div>'+
+    '<label>Code manuel<div class="manualrow"><input id="manual" placeholder="4C-01" autocomplete="off" autocapitalize="characters"><button id="manualBtn">OK</button></div></label>'+
+    '<label>Scanner une photo<input id="photo" type="file" accept="image/*"></label><button id="clearTeam" class="ghost">Effacer les vérifications QR</button></div></details>'+
+    '<p id="last" class="muted"></p></div>';
+try {
+    const stored=localStorage.getItem('cpfQuestJuryStation');
+    if(stored!==null&&STATIONS[Number(stored)]) $('station').value=stored;
+} catch(e) {}
+$('optionalScanner').addEventListener('toggle',()=>{if(!$('optionalScanner').open) stopCamera();});
+$('previousPending').onclick=()=>{
+    const m=previousMatch();
+    if(!m)return;
+    $('followRound').checked=false;
+    $('juryRound').value=String(m.r);
+    clearScans();
+    feedback('Duel précédent sélectionné. Choisissez son résultat.');
+};
 
 $('totalTeams').textContent = '8';
 
@@ -470,99 +378,58 @@ function clearScans() {
     paintMatch();
 }
 
+function teamName(t) {
+    return label(t.slice(0,2))+' — Équipe '+Number(t.slice(3));
+}
+function previousMatch() {
+    return plan.find(m=>m.s===Number($('station').value)&&m.r<round()&&
+        !state.matches[m.id]&&m.r!==Number($('juryRound').value));
+}
+function resultIssue(s,m) {
+    if(!m)return 'Aucun duel à cette station pendant cette rotation.';
+    if(s.matches[m.id])return 'Ce duel est déjà enregistré.';
+    if(s.phase==='ready')return 'L’administrateur doit démarrer la compétition.';
+    if(s.phase==='finished')return 'La compétition est clôturée.';
+    if(!['running','paused'].includes(s.phase))return 'Compétition indisponible.';
+    if(m.r>round(s))return 'Cette rotation n’a pas encore commencé.';
+    return '';
+}
 function paintMatch() {
-    const m = currentMatch();
-    const done = m && state.matches[m.id];
-
-    $('matchTeams').innerHTML = m
-        ? m.teams.map(t => `
-            <div class="teamScan ${
-                selected.has(t) ? 'scanned' : ''
-            }">
-                <strong>${short(t)}</strong>
-
-                <span>
-                    ${selected.has(t)
-                        ? '✓ Scanné'
-                        : 'À scanner'}
-                </span>
-            </div>
-        `).join('<b>VS</b>')
-        : '<p>Station libre pendant cette rotation.</p>';
-
-    $('missionInfo').textContent =
-        !m
-            ? 'Aucun duel à cette station.'
-            : done
-                ? 'Résultat déjà enregistré.'
-                : `Rotation ${m.r+1} · ${STATIONS[m.s]} · ${selected.size}/2 QR détectés`;
-
-    $('resultButtons').innerHTML = m
-        ? m.teams.map(t => `
-            <button data-winner="${t}">
-                ${short(t)} gagne · 100 pts
-            </button>
-        `).join('') +
-        `
-            <button class="secondary" data-winner="draw">
-                Égalité · 50 pts chacun
-            </button>
-        `
-        : '';
-
-    $('resultButtons')
-        .querySelectorAll('button')
-        .forEach(b => {
-            b.onclick = () =>
-                submitResult(b.dataset.winner);
-        });
-
+    const m=currentMatch(),done=m&&state.matches[m.id],teamBox=$('matchTeams'),buttons=$('resultButtons');
+    const teamKey=(m?.id||'none')+'|'+Array.from(selected).sort().join(',');
+    if(teamBox.dataset.renderKey!==teamKey){
+        teamBox.dataset.renderKey=teamKey;
+        teamBox.innerHTML=m?m.teams.map(t=>'<div class="teamScan '+(selected.has(t)?'scanned':'')+'" style="--team-color:'+COLORS[CLASSES.indexOf(t.slice(0,2))]+'"><strong>'+short(t)+'</strong><span>'+teamName(t)+'</span>'+(selected.has(t)?'<span>✓ QR vérifié</span>':'')+'</div>').join('<b>VS</b>'):'<p>Station libre pendant cette rotation.</p>';
+    }
+    const key=(m?.id||'none')+'|'+(done?.winner||'open');
+    if(buttons.dataset.renderKey!==key){
+        buttons.dataset.renderKey=key;
+        if(!m)buttons.innerHTML='';
+        else if(done)buttons.innerHTML='<div class="resultSaved"><strong>✓ Résultat enregistré</strong><p>'+(done.winner==='draw'?'Égalité':'Victoire de '+teamName(done.winner))+'</p>'+m.teams.map(t=>'<div class="resultLine"><span>'+teamName(t)+'</span><b>+'+pts(done,t)+' pts</b></div>').join('')+'</div>';
+        else {
+            buttons.innerHTML=m.teams.map(t=>'<button type="button" class="winnerChoice" data-winner="'+t+'" style="--team-color:'+COLORS[CLASSES.indexOf(t.slice(0,2))]+'">Victoire de '+teamName(t)+'</button>').join('')+'<button type="button" class="secondary drawChoice" data-winner="draw">Égalité</button>';
+            buttons.querySelectorAll('[data-winner]').forEach(btn=>{btn.onclick=()=>submitResult(btn.dataset.winner,m.id);});
+        }
+    }
     controls();
 }
-
 function controls() {
-    const p = phase();
-    const ok = canWrite() && initialized;
-    const m = currentMatch();
-
-    const ready =
-        ok &&
-        ['running','paused'].includes(p) &&
-        m &&
-        m.r <= round() &&
-        !state.matches[m.id] &&
-        m.teams.every(t => selected.has(t));
-
-    $('resultButtons')
-        .querySelectorAll('button')
-        .forEach(b => b.disabled = !ready);
-
-    [
-        'station',
-        'juryRound',
-        'followRound',
-        'manualBtn',
-        'clearTeam',
-        'photo'
-    ].forEach(id => $(id).disabled = writing);
-
-    $('initRace').disabled =
-        !canWrite() || initialized;
-
-    $('startRace').disabled =
-        !ok || !['ready','paused'].includes(p);
-
-    $('pauseRace').disabled =
-        !ok || p !== 'running';
-
-    $('finishRace').disabled =
-        !ok || p === 'finished';
-
-    ['resetTimer','undo','resetAll']
-        .forEach(id => $(id).disabled = !ok);
-
-    $('undo').disabled =
-        !ok || !Object.keys(state.matches).length;
+    const p=phase(),ok=canWrite()&&initialized,m=currentMatch();
+    const issue=writing?'Enregistrement en cours…':!jury?'Connectez-vous au portail jury.':!loaded||!connected?'Connexion Firebase indisponible. Aucun résultat confirmé.':!initialized?'Initialisez le championnat dans Administration.':auth?.currentUser?.email!==EMAIL?'Compte non autorisé.':resultIssue(state,m);
+    $('resultButtons').querySelectorAll('[data-winner]').forEach(btn=>{btn.disabled=!ok||!!issue;});
+    const message=issue||'Appuyez sur le gagnant ou sur Égalité. Le scan QR est facultatif.';
+    if($('missionInfo').textContent!==message)$('missionInfo').textContent=message;
+    const previous=previousMatch();
+    $('previousPending').hidden=!initialized||!previous||state.phase==='ready'||state.phase==='finished';
+    if(previous)$('previousPending').textContent='Duel précédent à saisir · Rotation '+(previous.r+1);
+    $('previousPending').disabled=writing;
+    ['station','juryRound','followRound','manualBtn','clearTeam','photo'].forEach(id=>$(id).disabled=writing);
+    $('initRace').disabled=!canWrite()||initialized;
+    $('startRace').disabled=!ok||!['ready','paused'].includes(p);
+    $('pauseRace').disabled=!ok||p!=='running';
+    $('finishRace').disabled=!ok||state.phase==='finished';
+    ['resetTimer','resetAll'].forEach(id=>$(id).disabled=!ok);
+    $('undo').disabled=!ok||!Object.keys(state.matches).length;
 }
 
 // CHRONOMÈTRE ET ROTATIONS
@@ -590,7 +457,7 @@ function renderClock() {
 
             paused: 'En pause',
 
-            finished: 'Compétition terminée'
+            finished: state.phase==='finished'?'Compétition terminée':'Temps écoulé · dernières saisies ouvertes'
         }[p]);
 
     $('status').textContent =
@@ -604,7 +471,7 @@ function renderClock() {
                         ready: '● Prêt',
                         running: '● En cours',
                         paused: '● Pause',
-                        finished: '● Terminé'
+                        finished: state.phase==='finished'?'● Terminé':'● À clôturer'
                     }[p]);
 
     $('status').classList.toggle(
@@ -729,7 +596,7 @@ function render() {
 
                 <div>
                     <h3>${label(s.c)}</h3>
-                    <p>${s.n}/12 missions</p>
+                    <p>${s.n}/12 duels</p>
                 </div>
 
                 <div class="score">
@@ -769,8 +636,8 @@ function render() {
 
     $('totalMissions').textContent =
         initialized
-            ? `${all.length*2} / 48`
-            : '— / 48';
+            ? `${all.length} / 24`
+            : '— / 24';
 
     $('totalPoints').textContent =
         initialized
@@ -794,7 +661,7 @@ function render() {
     const top = ranks.filter(s => s.p===ranks[0].p);
 
     $('winner').hidden =
-        phase() !== 'finished' || !all.length;
+        state.phase !== 'finished' || !all.length;
 
     $('winner').textContent =
         (
@@ -802,7 +669,7 @@ function render() {
                 ? '🏆 Victoire : '
                 : '🏆 Égalité : '
         ) +
-        top.map(s=>label(s.c)).join(' / ');
+        top.map(s=>label(s.c)).join(' / ')+(all.length<24?' · '+all.length+'/24 duels enregistrés':'');
 
     sync();
     renderClock();
@@ -813,98 +680,46 @@ function render() {
 // RECONNAISSANCE IMMÉDIATE DES ÉQUIPES
 
 function selectTeam(raw) {
-    if (writing) return;
-
-    let t = String(raw||'')
-        .trim()
-        .toUpperCase()
-        .replace(/^CPFQ:\s*/,'');
-
-    if (/^[A-D][12]$/.test(t)) {
-        t = expand(t);
+    if(writing)return;
+    let t=String(raw||'').trim().toUpperCase().replace(/^CPFQ:\s*/,'');
+    if(/^[A-D][12]$/.test(t))t=expand(t);
+    if(!TEAMS.includes(t)){feedback('QR non reconnu. Utilisez un dossard CPF QR QUEST.','err');return;}
+    const m=currentMatch();
+    if(!m||!m.teams.includes(t)){
+        const scheduled=plan.find(x=>x.r===Number($('juryRound').value)&&x.teams.includes(t));
+        feedback(teamName(t)+' : '+(scheduled?'station prévue — '+STATIONS[scheduled.s]:'aucun duel prévu ici')+'. Vérifiez la rotation.','err');return;
     }
-
-    const m = currentMatch();
-
-    if (!TEAMS.includes(t)) {
-        feedback('QR non reconnu : '+t,'err');
-        return;
-    }
-
-    if (!m || !m.teams.includes(t)) {
-        feedback(
-            short(t)+' : mauvaise station ou rotation.',
-            'err'
-        );
-
-        return;
-    }
-
-    if (state.matches[m.id]) {
-        feedback('Duel déjà enregistré.','err');
-        return;
-    }
-
-    if (selected.has(t)) return;
-
-    selected.add(t);
-
-    paintMatch();
-
-    navigator.vibrate?.(50);
-
-    feedback(
-        selected.size===2
-            ? '✓ Les deux équipes sont reconnues. Choisis le résultat.'
-            : `✓ ${short(t)} reconnu. Scanne le deuxième dossard.`,
-        'ok'
-    );
-
-    if (selected.size===2) {
-        stopCamera();
-
-        if (innerWidth<760) {
-            $('resultPanel').scrollIntoView({
-                behavior: 'smooth',
-                block: 'nearest'
-            });
-        }
-    }
+    if(selected.has(t))return;
+    selected.add(t);paintMatch();navigator.vibrate?.(50);
+    feedback('✓ '+teamName(t)+' vérifiée. '+(selected.size===2?'Les deux équipes sont vérifiées. Choisissez le résultat.':'Vous pouvez choisir le résultat sans scanner l’autre équipe.'),'ok');
+    if(selected.size===2){stopCamera();$('optionalScanner').open=false;}
 }
-
-async function submitResult(winner) {
-    const m = currentMatch();
-
-    if (
-        !m ||
-        !m.teams.every(t=>selected.has(t)) ||
-        !(winner==='draw'||m.teams.includes(winner))
-    ) return;
-
-    const ok = await save(s => {
-        if (
-            !['running','paused'].includes(phase(s)) ||
-            m.r>round(s)
-        ) return 'Rotation non ouverte.';
-
-        if (s.matches[m.id]) {
-            return 'Ce duel est déjà enregistré.';
-        }
-
-        s.matches[m.id] = {
-            winner,
-            at: now()
-        };
-    });
-
-    if (ok) {
-        clearScans();
-
-        feedback(
-            '✓ Duel enregistré dans Firebase. TBI actualisé.',
-            'ok'
-        );
+async function submitResult(winner,matchId) {
+    if(writing)return false;
+    const m=currentMatch();
+    if(!m||m.id!==matchId||!(winner==='draw'||m.teams.includes(winner))){
+        feedback('La rencontre a changé. Vérifiez les équipes avant de choisir.','err');return false;
     }
+    const issue=resultIssue(state,m);
+    if(issue||!canWrite()||!initialized){
+        feedback(issue||'Firebase indisponible. Aucun résultat confirmé.','err');return false;
+    }
+    stopCamera();$('optionalScanner').open=false;
+    feedback('Enregistrement en cours…');
+    const pending=setTimeout(()=>{if(writing)feedback('Firebase répond lentement. Attendez la confirmation ; ne validez pas deux fois.','err');},8000);
+    let ok=false;
+    try {
+        ok=await save(s=>{
+            const reason=resultIssue(s,m);if(reason)return reason;
+            s.matches[m.id]={winner,at:now()};
+        });
+    } finally {clearTimeout(pending);}
+    if(ok){
+        clearScans();
+        feedback('✓ '+m.teams.map(short).join(' / ')+' · résultat enregistré dans Firebase.','ok');
+        navigator.vibrate?.(70);
+    }
+    return ok;
 }
 
 // SCANNER QR RAPIDE
@@ -931,7 +746,7 @@ function decode(src,w,h,full=false) {
 
     const scale = Math.min(
         1,
-        (full?960:720)/Math.max(sw,sh)
+        (full?1280:720)/Math.max(sw,sh)
     );
 
     const c = $('canvas');
@@ -1014,7 +829,7 @@ async function scanLoop(k) {
         lastSeen=Date.now();
     }
 
-    setTimeout(()=>scanLoop(k),90);
+    if(k===token&&stream)setTimeout(()=>scanLoop(k),100);
 }
 
 async function startCamera() {
@@ -1158,6 +973,7 @@ $('manual').onkeydown=e=>{
 // SCAN DEPUIS UNE PHOTO
 
 $('photo').onchange=async()=>{
+    const matchId=currentMatch()?.id;
     const file=$('photo').files[0];
 
     if (!file) return;
@@ -1173,7 +989,7 @@ $('photo').onchange=async()=>{
 
         await img.decode();
 
-        if (!jury) return;
+        if (!jury || currentMatch()?.id!==matchId) return;
 
         let raw='';
 
@@ -1194,6 +1010,7 @@ $('photo').onchange=async()=>{
             );
         }
 
+        if (!jury || currentMatch()?.id!==matchId) return;
         if (raw) {
             selectTeam(raw);
         } else {
@@ -1213,8 +1030,8 @@ $('photo').onchange=async()=>{
 };
 
 $('station').onchange=()=>{
-    clearScans();
-    feedback('Station sélectionnée.');
+    try{localStorage.setItem('cpfQuestJuryStation',$('station').value);}catch(e){}
+    clearScans();feedback('Station sélectionnée : '+STATIONS[Number($('station').value)]+'.');
 };
 
 $('juryRound').onchange=()=>{
@@ -1232,7 +1049,9 @@ $('followRound').onchange=()=>{
 // GÉNÉRATION DES HUIT DOSSARDS
 
 $('qrCards').innerHTML=TEAMS.map((t,k)=>{
-    const b=atob(qrBits[k]);
+    let b;
+    try { b=atob(qrBits[k]); if(b.length!==56) throw Error('QR invalide'); }
+    catch(e) { return '<div class="qr"><strong>'+t+'</strong><p>QR indisponible. Utilisez le code manuel.</p></div>'; }
 
     let d='';
 
@@ -1441,7 +1260,8 @@ $('pauseRace').onclick=()=>save(s=>{
 });
 
 $('finishRace').onclick=()=>{
-    if(confirm('Terminer la compétition ?')) {
+    const missing=24-Object.keys(state.matches).length;
+    if(confirm(missing?'Il reste '+missing+' duel(s) non enregistré(s). Clôturer quand même ? Les jurys ne pourront plus saisir de résultats.':'Clôturer la compétition et afficher le résultat final ?')) {
         save(s=>{
             s.remaining=0;
             s.endAt=null;
@@ -1648,7 +1468,7 @@ setInterval(()=>{
     renderClock();
 
     $('winner').hidden=
-        phase()!=='finished' ||
+        state.phase!=='finished' ||
         !Object.keys(state.matches).length;
 
 },250);

@@ -1310,3 +1310,45 @@ input[readonly] {
         transition: none !important;
     }
 }
+
+
+/* Jury express — mobile et scan facultatif */
+#juryScan.expressJury{display:grid;grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
+#juryScan.expressJury[hidden]{display:none!important}
+.juryExpressCard{min-width:0;padding:24px}
+.juryExpressCard h2{color:var(--navy);font-size:22px;margin:0 0 5px}
+.juryRotation{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}
+.juryRotation .checkboxline{min-height:46px}
+.expressJury .teamScan{border-top:4px solid var(--team-color,var(--blue));padding:14px 8px}
+.expressJury .teamScan strong{font-size:30px}
+.expressJury .teamScan span{overflow-wrap:anywhere}
+.expressJury #resultPanel{padding:16px;border:0;border-radius:14px;background:#f1f7fb;box-shadow:none}
+.expressJury #resultPanel h2{text-align:center;margin:0}
+.expressJury #missionInfo{text-align:center;min-height:20px}
+.expressJury #resultButtons{gap:9px}
+.expressJury #resultButtons button{min-height:60px;width:100%;font-size:17px;line-height:1.25;touch-action:manipulation}
+.expressJury #resultButtons .winnerChoice{background:var(--team-color,#007bb6);color:white}
+.expressJury #resultButtons .drawChoice{background:white;color:var(--navy);border:2px solid var(--line)}
+.expressJury .scoreLegend{text-align:center;font-size:12px}
+.optionalScanner{border:1px solid var(--line);background:white;border-radius:12px;overflow:hidden}
+.optionalScanner summary{cursor:pointer;padding:14px;font-weight:800;color:var(--navy)}
+.optionalScanner .scannerContent{border-top:1px solid var(--line);padding:12px}
+.resultSaved{border:1px solid #b0dec4;color:#006c40;background:#e1f6e9;padding:16px;border-radius:12px}
+.resultSaved>strong{display:block;font-size:19px;margin-bottom:8px}
+.resultSaved p{margin:0 0 10px}
+.resultLine{display:flex;gap:10px;justify-content:space-between;padding:10px 0;border-top:1px solid #b0dec4;align-items:center}
+.resultLine b{white-space:nowrap}
+#previousPending{color:#074568;background:#fff0bd}
+#cloudBtn,#cloudModal{display:none!important}
+@media(max-width:760px){
+ .juryExpressCard{padding:14px}.juryExpressCard h2{font-size:19px}
+ .juryRotation{grid-template-columns:minmax(0,1fr);gap:3px}
+ .juryRotation .checkboxline{min-height:32px}
+ .expressJury #resultPanel{padding:12px}
+ .expressJury #resultButtons button{min-height:58px;font-size:16px}
+ .expressJury .teamScan strong{font-size:26px}.expressJury .teamScan span{font-size:12px}
+ .expressJury .camera{aspect-ratio:4/3}.expressJury .camera .target{inset:10% 15%}
+ .expressJury select,.expressJury input{font-size:16px}
+ #juryAdmin .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #juryAdmin .actions button{min-height:48px}
+}
