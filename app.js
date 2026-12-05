@@ -1,449 +1,765 @@
 
 'use strict';
 
-// ==========================================
-// CPF QR QUEST — TEAMS AND STATIONS
-// ==========================================
-
-const CLASSES = ['4A', '4B', '4C', '4D'];
-
-const COLORS = [
-    '#007bb6',
-    '#f15b2b',
-    '#009459',
-    '#c49a00'
-];
-
-const TEAMS = CLASSES.flatMap(c =>
-    Array.from({ length: 5 }, (_, i) =>
-        c + '-' + String(i + 1).padStart(2, '0')
-    )
-);
-
-const MISSIONS = [
-    ['basket', 'Basketball', '5 paniers collectifs'],
-    ['relais', 'Relais', '5 × 50 mètres'],
-    ['precision', 'Précision', 'Lancer vers une cible'],
-    ['logique', 'Énigme', 'Résoudre le défi logique'],
-    ['observation', 'Observation', 'Trouver les indices'],
-    ['collectif', 'Collectif', 'Défi d’équipe']
-];
-
-// ==========================================
-// ORIGINAL 20 QR CODES — CORRECTED
-// ==========================================
-
-const qrBits = [
-    "f9Y/KAh2ad0uo9t1dYOo4F/1B/AAVQ4pJxjIU3xKIhh1NQFW/R/bDMIlXWm6S0h1VdYgov1XTQE=",
-    "f8c/SAp2Sd2uqNt1dYOa4F/1B8gA0e0TdsM6K6ffcAxOpwHi0N9sCeJsXU2zi5N3MY0gMfkX3wE=",
-    "f9Y/KAl2cd0urtt1dYOs4F/1B/AAVQwpxhi8U3wVoDhONQFa/R/bDOIlXW+6S0h1XdYgov03TQE=",
-    "f8A/KAp2Fd2uottFdYOU4F/1BzgAQWlOled3X7tCPu/klwEm4J+rCDLaXa6ri5906fwg//oXUQA=",
-    "f94/aAl2Wd0uqdt1dYOg4F/1B/AAVQoptxg0V/yUIVgHPQFe/R/bDOIlXW+6S0h1RdYgo/0XTQE=",
-    "f9U/SAt2ad2ur9s1dYOa4F/1B+gA0etTZcNWO6fdsrw+pwHq0F9tCcJsXU2yC4N3KYkg8vk35wE=",
-    "f84/aAp2Vd2uq9tFdYOc4F/1BwgAQW+Ow+fXX7sdvQ+vnwEq4B+rCBLaXa6qi4904fggPPoXaQA=",
-    "f9c/aAl2Wd2urNuldIO04F/1B9gA7Vya9d9RJ+DXZXk9KQCWzN/HCwpUXXK8qyl1VZUgEfEXsgA=",
-    "f8o/SAp2fd2ur9tVdYOW4F/1BxgAfcgHUd9dWzuYfQ89IQAq4R+rCCpUXa+q6590TZUgfPo3aQA=",
-    "f9g/aAl2Md0up9t1dYOk4F/1B8AAVQrpkBgcU3xKI9gFPQFW/Z/bDMIlXW+7S1h1VdIgYf03dQE=",
-    "f8g/aAt2Yd0uoNs1dYOk4F/1B+AAVQoJ5Ri0UXxHI6gvNQFa/R/aDNIlXW+6i3h1XdQg4f1XdQE=",
-    "f9w/aAp2Kd0uqdt1dYOg4F/1B/AAVQyJ0RjwRfyb45hdNQFa/R/bDNIlXW+6C3h1VdQg4P1XdQE=",
-    "f80/CAl2Ed2ur9t1dYOW4F/1B8gA0e2zYcN2PSdRM6xdpwHi0N9sCdJsXU2zy6N3OY8gc/l35wE=",
-    "f98/SAt2Ld0uq9vFdYO64F/1B6AAxYDU9U3R61ZPN12+lwEK6N9xDoJwXcSwSy105f4gtPjX3wE=",
-    "f8U/SAl2Od2uqNt1dYOa4F/1B8gA0euzEMP+OafQsswUrwHm0N9sCdJsXU2zy6N3IY8gcvlX5wE=",
-    "f8o/aAt2Pd2uqdsldYOQ4F/1BzgAQW1uIufjWbuOfr+unwEq4J+rCALaXaiqS590+fog/PpXaQA=",
-    "f98/SAh2Rd0uqtuldYO24F/1B6AAxYZUtE19+9ZSto3cnwEK6N9xDqJwXcSxyx109fog9fiX3wE=",
-    "f8U/SAp2Ud2uqdsVdYOW4F/1B8gA0e0zUcNSKSfNMxx2pwHm0N9sCfJsXU2yS5N3MYsgM/kX5wE=",
-    "f9k/CAp2Kd2uqttVdYOa4F/1B9gA0e+z9cPqOSfP8Gx2rwHu0N9tCdJsXUuyy5N3KYsgM/lX5wE=",
-    "f8M/CAh2Pd0uqdvldYO64F/1B7AAxYTUEE3F69ZQdf3clwEC6N9wDoJwXcKxSx107fog9fjX3wE="
-];
-
-const QR = Object.fromEntries(
-    TEAMS.map((t, k) => {
-        const b = atob(qrBits[k]);
-        const path = [];
-
-        for (let i = 0; i < 441; i++) {
-            if (b.charCodeAt(i >> 3) & (1 << (i & 7))) {
-                path.push(
-                    `M${i % 21 + 4},${Math.floor(i / 21) + 4}h1v1h-1z`
-                );
-            }
-        }
-
-        return [t, [29, path.join(' ')]];
-    })
-);
-
-// ==========================================
-// APPLICATION STATE
-// ==========================================
-
 const $ = id => document.getElementById(id);
 
+const CLASSES = ['4A','4B','4C','4D'];
+const COLORS = ['#007bb6','#f15b2b','#009459','#b38a00'];
+
+const TEAMS = CLASSES.flatMap(c => [
+    c + '-01',
+    c + '-02'
+]);
+
+const STATIONS = [
+    'Basketball',
+    'Relais',
+    'Précision',
+    'Énigmes',
+    'Observation',
+    'Coopération'
+];
+
+// PLANNING DES SIX ROTATIONS
+
+const ROUNDS = [
+    ['A1 B1','A2 B2','C1 D1','C2 D2','',''],
+    ['C2 D1','C1 D2','A1 B2','A2 B1','',''],
+    ['B2 D2','B1 D1','','','A2 C2','A1 C1'],
+    ['A2 C1','A1 C2','','','B2 D1','B1 D2'],
+    ['','','A2 D2','A1 D1','B1 C1','B2 C2'],
+    ['','','B1 C2','B2 C1','A1 D2','A2 D1']
+];
+
+const expand = t => '4' + t[0] + '-0' + t[1];
+const short = t => t[1] + t[4];
+const label = c => '4e ' + c[1];
+
+const plan = ROUNDS.flatMap((row,r) =>
+    row.flatMap((p,s) => p ? [{
+        id: `${r}-${s}`,
+        r,
+        s,
+        teams: p.split(' ').map(expand)
+    }] : [])
+);
+
+const byId = Object.fromEntries(
+    plan.map(m => [m.id,m])
+);
+
+const ROUND_SECONDS = 420;
+const DURATION = 2520;
+const FORMAT = 'duels-v1';
+const EMAIL = 'admin@cpf.edu.lb';
+
+// LES HUIT QR CODES ORIGINAUX
+
+const qrBits = [
+    'f9Y/KAh2ad0uo9t1dYOo4F/1B/AAVQ4pJxjIU3xKIhh1NQFW/R/bDMIlXWm6S0h1VdYgov1XTQE=',
+    'f8c/SAp2Sd2uqNt1dYOa4F/1B8gA0e0TdsM6K6ffcAxOpwHi0N9sCeJsXU2zi5N3MY0gMfkX3wE=',
+    'f9U/SAt2ad2ur9s1dYOa4F/1B+gA0etTZcNWO6fdsrw+pwHq0F9tCcJsXU2yC4N3KYkg8vk35wE=',
+    'f84/aAp2Vd2uq9tFdYOc4F/1BwgAQW+Ow+fXX7sdvQ+vnwEq4B+rCBLaXa6qi4904fggPPoXaQA=',
+    'f8g/aAt2Yd0uoNs1dYOk4F/1B+AAVQoJ5Ri0UXxHI6gvNQFa/R/aDNIlXW+6i3h1XdQg4f1XdQE=',
+    'f9w/aAp2Kd0uqdt1dYOg4F/1B/AAVQyJ0RjwRfyb45hdNQFa/R/bDNIlXW+6C3h1VdQg4P1XdQE=',
+    'f8o/aAt2Pd2uqdsldYOQ4F/1BzgAQW1uIufjWbuOfr+unwEq4J+rCALaXaiqS590+fog/PpXaQA=',
+    'f98/SAh2Rd0uqtuldYO24F/1B6AAxYZUtE19+9ZSto3cnwEK6N9xDqJwXcSxyx109fog9fiX3wE='
+];
+
+// ÉTAT DE LA COMPÉTITION
+
 const blank = () => ({
-    duration: 3600,
-    remaining: 3600,
+    format: FORMAT,
+    duration: DURATION,
+    remaining: DURATION,
     endAt: null,
     phase: 'ready',
-    events: []
+    matches: {}
 });
 
-let state = blank();
-let initialized = false;
-let jury = false;
-let team = null;
-let points = 50;
-let stream = null;
-let scanToken = 0;
-let lastCode = '';
-let lastScan = 0;
-let detector = null;
+let state = blank(),
+    initialized = false,
+    legacy = false,
+    connected = false,
+    loaded = false,
+    writing = false,
+    jury = false,
+    offset = 0;
 
-try {
-    if ('BarcodeDetector' in window) {
-        detector = new BarcodeDetector({
-            formats: ['qr_code']
-        });
-    }
-} catch (e) {
-    detector = null;
-}
+let auth = null,
+    ref = null,
+    problem = '',
+    selected = new Set(),
+    lastRaw = '',
+    lastSeen = 0,
+    stream = null,
+    token = 0,
+    detector = null,
+    frames = 0;
 
-let cloud = null;
-let cloudReady = false;
-let connected = false;
-let writing = false;
-let cloudAuth = null;
-let cloudRef = null;
-let clockOffset = 0;
+let loginTab = 'Scan';
+let lastRound = -1;
 
-const cloudConfig = window.CPF_FIREBASE_CONFIG;
+const view = new URLSearchParams(
+    location.search
+).get('view');
 
-// ==========================================
-// FIREBASE DATABASE
-// ==========================================
+const now = () => Date.now() + offset;
 
-function normalize(x) {
-    if (!x) return blank();
-
-    return {
-        ...blank(),
-        ...x,
-        events: Object.values(x.events || {}).filter(e =>
-            e &&
-            TEAMS.includes(e.team) &&
-            MISSIONS.some(m => m[0] === e.station) &&
-            [25, 50, 100].includes(e.points)
+const remaining = (s = state) =>
+    s.phase === 'running' && s.endAt
+        ? Math.max(
+            0,
+            Math.min(
+                DURATION,
+                Math.ceil((s.endAt - now()) / 1000)
+            )
         )
-    };
+        : s.remaining;
+
+const phase = (s = state) =>
+    s.phase === 'running' && remaining(s) === 0
+        ? 'finished'
+        : s.phase;
+
+const round = (s = state) =>
+    Math.min(
+        5,
+        Math.max(
+            0,
+            Math.floor(
+                (DURATION - remaining(s)) / ROUND_SECONDS
+            )
+        )
+    );
+
+const fmt = n =>
+    `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
+
+const canWrite = () =>
+    loaded &&
+    connected &&
+    jury &&
+    auth?.currentUser?.email === EMAIL &&
+    !writing;
+
+function normalize(raw) {
+    const s = blank();
+
+    if (raw?.format !== FORMAT) return s;
+
+    s.phase = [
+        'ready','running','paused','finished'
+    ].includes(raw.phase)
+        ? raw.phase
+        : 'ready';
+
+    s.remaining = Math.max(
+        0,
+        Math.min(DURATION,Number(raw.remaining)||0)
+    );
+
+    s.endAt = Number(raw.endAt) || null;
+
+    for (const [id,m] of Object.entries(raw.matches||{})) {
+        if (
+            byId[id] &&
+            m &&
+            (
+                m.winner === 'draw' ||
+                byId[id].teams.includes(m.winner)
+            ) &&
+            Number.isFinite(m.at)
+        ) {
+            s.matches[id] = {
+                winner: m.winner,
+                at: m.at
+            };
+        }
+    }
+
+    return s;
 }
 
-function now() {
-    return Date.now() + clockOffset;
+function receive(raw) {
+    legacy = !!raw && raw.format !== FORMAT;
+    initialized = raw?.format === FORMAT;
+    state = normalize(raw);
+    render();
 }
 
-function syncStatus(text) {
-    $('syncLabel').textContent = text;
-
-    $('publicNotice').textContent =
-        text +
-        ' · Résultats partagés entre les appareils. Aucun nom d’élève collecté.';
-}
-
-function canWrite() {
-    return !!(
-        cloudReady &&
-        connected &&
-        jury &&
-        cloudAuth?.currentUser?.email === 'admin@cpf.edu.lb' &&
-        !writing
+function statusText() {
+    return problem || (
+        !connected
+            ? 'Hors ligne — aucune écriture'
+            : !loaded
+                ? 'Chargement Firebase…'
+                : legacy
+                    ? 'Ancienne compétition — initialisation requise'
+                    : initialized
+                        ? '● Firebase connecté'
+                        : 'Connecté — initialise la compétition'
     );
 }
 
-async function save(fn, allowInit = false) {
-    if (!canWrite()) {
-        feedback(
-            'Base indisponible ou connexion non autorisée. Aucun point confirmé.',
-            'err'
-        );
+function sync() {
+    const t = statusText();
 
-        return false;
-    }
+    $('syncLabel').textContent = t;
+    $('publicNotice').textContent =
+        t + ' · Résultats partagés en direct.';
 
-    if (!initialized && !allowInit) {
-        feedback(
-            'Initialise la compétition dans Administration.',
-            'err'
-        );
+    $('adminNotice').textContent = t;
+}
+
+function feedback(text,type='') {
+    $('feedback').textContent = text;
+    $('feedback').className = 'feedback ' + type;
+}
+
+function adminMessage(text) {
+    $('adminNotice').textContent = text;
+}
+
+// ENREGISTREMENT FIREBASE
+
+async function save(change,init=false) {
+    if (!canWrite() || (!initialized && !init)) {
+        const m = 'Connexion ou initialisation requise. Aucun résultat enregistré.';
+
+        feedback(m,'err');
+        adminMessage(m);
 
         return false;
     }
 
     writing = true;
+    controls();
+
+    let reason = '';
 
     try {
-        const result = await cloudRef.transaction(
-            raw => {
-                if ((!raw && !allowInit) || (raw && allowInit)) {
+        const result = await ref.transaction(raw => {
+            reason = '';
+
+            if (init) {
+                if (raw?.format === FORMAT) {
+                    reason = 'Compétition déjà initialisée.';
                     return;
                 }
 
-                let s = normalize(raw);
+                return blank();
+            }
 
-                if (fn(s) === false) return;
+            if (raw?.format !== FORMAT) {
+                reason = 'Initialisation requise.';
+                return;
+            }
 
-                return s;
-            },
-            undefined,
-            false
-        );
+            const s = normalize(raw);
 
-        state = normalize(result.snapshot.val());
-        initialized = result.snapshot.exists();
+            reason = change(s) || '';
 
-        render();
+            if (reason) return;
 
-        return result.committed;
+            return s;
 
-    } catch (e) {
-        feedback(
-            'Échec de l’enregistrement : ' + e.message,
-            'err'
-        );
+        },undefined,false);
+
+        receive(result.snapshot.val());
+
+        if (!result.committed) {
+            feedback(
+                reason || 'Modification refusée.',
+                'err'
+            );
+
+            adminMessage(
+                reason || 'Modification refusée.'
+            );
+
+            return false;
+        }
+
+        return true;
+
+    } catch(e) {
+        const m = 'Firebase : ' + e.message;
+
+        feedback(m,'err');
+        adminMessage(m);
 
         return false;
 
     } finally {
         writing = false;
-
-        renderClock();
-        updateSelection();
+        controls();
     }
 }
 
-// ==========================================
-// TIMER
-// ==========================================
+// NOUVELLE INTERFACE JURY
 
-function remaining() {
-    return state.endAt
-        ? Math.max(
-            0,
-            Math.ceil((state.endAt - now()) / 1000)
+$('juryScan').innerHTML = `
+    <div class="card stack">
+        <h2>Scanner les deux équipes</h2>
+
+        <label>
+            Station du jury
+
+            <select id="station">
+                ${STATIONS.map((n,i)=>
+                    `<option value="${i}">${n}</option>`
+                ).join('')}
+            </select>
+        </label>
+
+        <label>
+            Rotation
+
+            <select id="juryRound">
+                ${ROUNDS.map((_,i)=>
+                    `<option value="${i}">
+                        Rotation ${i+1}
+                    </option>`
+                ).join('')}
+            </select>
+        </label>
+
+        <label class="checkboxline">
+            <input
+                type="checkbox"
+                id="followRound"
+                checked
+            >
+            Suivre la rotation en direct
+        </label>
+
+        <div id="matchTeams" class="matchTeams"></div>
+
+        <div
+            id="feedback"
+            class="feedback"
+            role="status"
+        >
+            Prêt à scanner.
+        </div>
+
+        <div class="camera">
+            <p id="cameraHint">
+                Active la caméra puis présente les dossards.
+            </p>
+
+            <video
+                id="video"
+                hidden
+                muted
+                playsinline
+            ></video>
+
+            <div
+                class="target"
+                id="target"
+                hidden
+            ></div>
+        </div>
+
+        <div class="actions">
+            <button id="startCamera">
+                Activer la caméra
+            </button>
+
+            <button
+                class="secondary"
+                id="stopCamera"
+                disabled
+            >
+                Arrêter
+            </button>
+        </div>
+
+        <label>
+            Code manuel
+
+            <div class="manualrow">
+                <input
+                    id="manual"
+                    placeholder="4C-01"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                >
+
+                <button id="manualBtn">OK</button>
+            </div>
+        </label>
+
+        <label>
+            Scanner une photo
+
+            <input
+                id="photo"
+                type="file"
+                accept="image/*"
+            >
+        </label>
+
+        <button id="clearTeam" class="ghost">
+            Effacer les deux scans
+        </button>
+    </div>
+
+    <div class="card stack" id="resultPanel">
+        <h2>Résultat du duel</h2>
+
+        <p class="muted" id="missionInfo"></p>
+
+        <div id="resultButtons" class="stack"></div>
+
+        <p>
+            Victoire : 100 pts ·
+            Égalité : 50 pts chacun ·
+            Défaite : 25 pts.
+        </p>
+
+        <div id="last" class="muted"></div>
+    </div>
+`;
+
+$('totalTeams').textContent = '8';
+
+const heroP = document.querySelector('.hero p');
+
+if (heroP) {
+    heroP.textContent = '6 stations · 8 équipes · 24 duels';
+}
+
+$('duration').value = 42;
+$('duration').readOnly = true;
+
+$('duration').parentElement
+    .querySelector('.formlabel')
+    .textContent = 'Durée des rotations (minutes)';
+
+const adminNotice = document.createElement('p');
+
+adminNotice.id = 'adminNotice';
+adminNotice.className = 'notice';
+
+$('juryAdmin').prepend(adminNotice);
+
+const schedule = document.createElement('div');
+
+schedule.id = 'liveSchedule';
+schedule.className = 'card liveSchedule';
+
+$('stationProgress').parentElement.insertBefore(
+    schedule,
+    $('stationProgress')
+);
+
+function currentMatch() {
+    return byId[
+        $('juryRound').value + '-' + $('station').value
+    ];
+}
+
+function clearScans() {
+    selected.clear();
+    lastRaw = '';
+    lastSeen = 0;
+
+    paintMatch();
+}
+
+function paintMatch() {
+    const m = currentMatch();
+    const done = m && state.matches[m.id];
+
+    $('matchTeams').innerHTML = m
+        ? m.teams.map(t => `
+            <div class="teamScan ${
+                selected.has(t) ? 'scanned' : ''
+            }">
+                <strong>${short(t)}</strong>
+
+                <span>
+                    ${selected.has(t)
+                        ? '✓ Scanné'
+                        : 'À scanner'}
+                </span>
+            </div>
+        `).join('<b>VS</b>')
+        : '<p>Station libre pendant cette rotation.</p>';
+
+    $('missionInfo').textContent =
+        !m
+            ? 'Aucun duel à cette station.'
+            : done
+                ? 'Résultat déjà enregistré.'
+                : `Rotation ${m.r+1} · ${STATIONS[m.s]} · ${selected.size}/2 QR détectés`;
+
+    $('resultButtons').innerHTML = m
+        ? m.teams.map(t => `
+            <button data-winner="${t}">
+                ${short(t)} gagne · 100 pts
+            </button>
+        `).join('') +
+        `
+            <button class="secondary" data-winner="draw">
+                Égalité · 50 pts chacun
+            </button>
+        `
+        : '';
+
+    $('resultButtons')
+        .querySelectorAll('button')
+        .forEach(b => {
+            b.onclick = () =>
+                submitResult(b.dataset.winner);
+        });
+
+    controls();
+}
+
+function controls() {
+    const p = phase();
+    const ok = canWrite() && initialized;
+    const m = currentMatch();
+
+    const ready =
+        ok &&
+        ['running','paused'].includes(p) &&
+        m &&
+        m.r <= round() &&
+        !state.matches[m.id] &&
+        m.teams.every(t => selected.has(t));
+
+    $('resultButtons')
+        .querySelectorAll('button')
+        .forEach(b => b.disabled = !ready);
+
+    [
+        'station',
+        'juryRound',
+        'followRound',
+        'manualBtn',
+        'clearTeam',
+        'photo'
+    ].forEach(id => $(id).disabled = writing);
+
+    $('initRace').disabled =
+        !canWrite() || initialized;
+
+    $('startRace').disabled =
+        !ok || !['ready','paused'].includes(p);
+
+    $('pauseRace').disabled =
+        !ok || p !== 'running';
+
+    $('finishRace').disabled =
+        !ok || p === 'finished';
+
+    ['resetTimer','undo','resetAll']
+        .forEach(id => $(id).disabled = !ok);
+
+    $('undo').disabled =
+        !ok || !Object.keys(state.matches).length;
+}
+
+// CHRONOMÈTRE ET ROTATIONS
+
+function renderClock() {
+    const p = phase();
+    const r = round();
+    const n = remaining();
+
+    $('clock').textContent =
+        $('adminClock').textContent =
+            initialized ? fmt(n) : '--:--';
+
+    $('clockLabel').textContent = !initialized
+        ? (
+            loaded
+                ? 'Initialisation requise'
+                : 'Connexion Firebase'
         )
-        : state.remaining;
-}
+        : ({
+            ready: 'En attente du départ',
 
-function phase() {
-    return state.phase === 'running' && remaining() === 0
-        ? 'finished'
-        : state.phase;
-}
+            running:
+                `Rotation ${r+1}/6 · ${fmt(n-rToEnd(r))}`,
 
-function fmt(n) {
-    return (
-        String(Math.floor(n / 60)).padStart(2, '0') +
-        ':' +
-        String(n % 60).padStart(2, '0')
+            paused: 'En pause',
+
+            finished: 'Compétition terminée'
+        }[p]);
+
+    $('status').textContent =
+        !loaded
+            ? '● Connexion'
+            : !connected
+                ? '● Hors ligne'
+                : !initialized
+                    ? '● À initialiser'
+                    : ({
+                        ready: '● Prêt',
+                        running: '● En cours',
+                        paused: '● Pause',
+                        finished: '● Terminé'
+                    }[p]);
+
+    $('status').classList.toggle(
+        'live',
+        connected && initialized && p === 'running'
     );
+
+    if (lastRound !== r) {
+        lastRound = r;
+
+        if ($('followRound').checked) {
+            $('juryRound').value = String(r);
+
+            clearScans();
+        }
+
+        renderSchedule();
+    }
+
+    controls();
 }
 
-function label(c) {
-    return c.slice(0, 1) + 'e ' + c.slice(1);
+function rToEnd(r) {
+    return DURATION - (r+1)*ROUND_SECONDS;
 }
 
-function mission(id) {
-    return MISSIONS.find(m => m[0] === id);
+function renderSchedule() {
+    const r = round();
+
+    $('liveSchedule').innerHTML = `
+        <h2>Rotation ${r+1} / 6</h2>
+
+        <div class="scheduleGrid">
+            ${STATIONS.map((n,i) => {
+                const m = byId[`${r}-${i}`];
+
+                return `
+                    <div>
+                        <small>${n}</small>
+
+                        <strong>
+                            ${m
+                                ? m.teams.map(short).join(' vs ')
+                                : 'Libre'}
+                        </strong>
+
+                        ${m && state.matches[m.id]
+                            ? ' ✓'
+                            : ''}
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
 }
 
-function validFor(t, m) {
-    return state.events.some(
-        e => e.team === t && e.station === m
-    );
+// CLASSEMENT ET RÉSULTATS
+
+function results() {
+    return Object.entries(state.matches)
+        .map(([id,m]) => ({
+            ...byId[id],
+            ...m
+        }))
+        .sort((a,b) =>
+            a.at-b.at || a.id.localeCompare(b.id)
+        );
 }
 
-function eventLine(e) {
+function pts(m,t) {
+    return m.winner === 'draw'
+        ? 50
+        : m.winner === t
+            ? 100
+            : 25;
+}
+
+function line(m) {
     return `
         <li>
             <span>
-                <strong>
-                    ${label(e.team.slice(0, 2))}
-                    · Équipe ${Number(e.team.slice(3))}
-                </strong>
-                — ${mission(e.station)?.[1] || 'Mission'}
+                R${m.r+1} ·
+                ${STATIONS[m.s]} ·
+                ${m.teams.map(short).join(' / ')}
             </span>
-            <b>+${e.points} pts</b>
+
+            <b>
+                ${m.winner === 'draw'
+                    ? 'Égalité'
+                    : short(m.winner) + ' gagne'}
+            </b>
         </li>
     `;
 }
 
-function renderClock() {
-    const r = remaining();
-    const p = phase();
-
-    $('clock').textContent =
-        initialized ? fmt(r) : '--:--';
-
-    $('adminClock').textContent =
-        initialized ? fmt(r) : '--:--';
-
-    $('clockLabel').textContent = {
-        ready: 'En attente du départ',
-        running: 'Temps restant',
-        paused: 'Chronomètre en pause',
-        finished: 'Compétition terminée'
-    }[p];
-
-    $('status').textContent = {
-        ready: '● En attente',
-        running: '● En cours',
-        paused: '● En pause',
-        finished: '● Terminé'
-    }[p];
-
-    $('status').classList.toggle(
-        'live',
-        p === 'running'
-    );
-
-    $('duration').disabled = p !== 'ready';
-
-    if (!initialized || !cloudReady) {
-        $('clockLabel').textContent = cloudReady
-            ? 'En attente d’initialisation'
-            : 'Connexion Firebase';
-
-        $('status').textContent = cloudReady
-            ? '● À initialiser'
-            : '● Connexion';
-    }
-
-    $('startRace').disabled =
-        !canWrite() ||
-        !initialized ||
-        p === 'running' ||
-        p === 'finished';
-
-    $('pauseRace').disabled =
-        !canWrite() ||
-        !initialized ||
-        p !== 'running';
-
-    $('finishRace').disabled =
-        !canWrite() ||
-        !initialized ||
-        p === 'finished';
-
-    ['resetTimer', 'undo', 'resetAll'].forEach(id => {
-        $(id).disabled = !canWrite() || !initialized;
-    });
-
-    $('initRace').disabled =
-        !canWrite() || initialized;
-}
-
-// ==========================================
-// PUBLIC SCOREBOARD AND TBI
-// ==========================================
-
 function render() {
-    renderClock();
+    const all = results();
 
-    const scores = CLASSES.map((c, i) => {
-        const ev = state.events.filter(
-            e => e.team.startsWith(c + '-')
+    const ranks = CLASSES.map((c,i) => {
+        const ts = all.flatMap(m =>
+            m.teams
+                .filter(t => t.startsWith(c))
+                .map(t => pts(m,t))
         );
 
         return {
             c,
             color: COLORS[i],
-
-            score: ev.reduce(
-                (a, e) => a + e.points,
-                0
-            ),
-
-            count: ev.length,
-
-            done: TEAMS.filter(t =>
-                t.startsWith(c + '-') &&
-                MISSIONS.every(m =>
-                    ev.some(e =>
-                        e.team === t &&
-                        e.station === m[0]
-                    )
-                )
-            ).length
+            n: ts.length,
+            p: ts.reduce((a,b) => a+b,0)
         };
 
-    }).sort(
-        (a, b) =>
-            b.score - a.score ||
-            b.count - a.count ||
-            a.c.localeCompare(b.c)
-    );
+    }).sort((a,b) => b.p-a.p);
 
-    $('ranks').innerHTML = scores.map(s => {
-        const rank = 1 + scores.filter(v =>
-            v.score > s.score ||
-            (
-                v.score === s.score &&
-                v.count > s.count
-            )
-        ).length;
+    $('ranks').innerHTML = ranks.map(s => `
+        <div class="card">
+            <div class="rank">
 
-        return `
-            <div class="card">
-                <div class="rank">
-                    <span class="medal">${rank}</span>
+                <span class="medal">
+                    ${1+ranks.filter(x=>x.p>s.p).length}
+                </span>
 
-                    <div>
-                        <h3>${label(s.c)}</h3>
-                        <p>
-                            ${s.done}/5 équipes ont terminé
-                        </p>
-                    </div>
-
-                    <div class="score">
-                        ${initialized
-                            ? s.score.toLocaleString('fr-FR')
-                            : '—'}
-                        <small>pts</small>
-                    </div>
+                <div>
+                    <h3>${label(s.c)}</h3>
+                    <p>${s.n}/12 missions</p>
                 </div>
 
-                <div class="bar">
-                    <i style="
-                        width:${s.count / 30 * 100}%;
-                        background:${s.color}
-                    "></i>
-                </div>
-
-                <div class="meta">
-                    <span>${s.count}/30 missions</span>
-                    <span>
-                        ${Math.round(s.count / 30 * 100)} %
-                    </span>
+                <div class="score">
+                    ${initialized ? s.p : '—'}
+                    <small>pts</small>
                 </div>
             </div>
-        `;
-    }).join('');
+
+            <div class="bar">
+                <i style="
+                    width:${s.n/12*100}%;
+                    background:${s.color}
+                "></i>
+            </div>
+        </div>
+    `).join('');
 
     $('stationProgress').innerHTML =
-        MISSIONS.map((m, i) => {
-
-            const n = state.events.filter(
-                e => e.station === m[0]
-            ).length;
+        STATIONS.map((n,i) => {
+            const k = all.filter(m => m.s===i).length;
 
             return `
                 <div class="stationbox">
-                    ${i + 1}. ${m[1]}
+                    ${n}
 
-                    <b>${initialized ? n : '—'}/20</b>
+                    <b>${k}/4</b>
 
                     <div class="bar">
                         <i style="
-                            width:${n * 5}%;
+                            width:${k*25}%;
                             background:#007bb6
                         "></i>
                     </div>
@@ -452,338 +768,347 @@ function render() {
         }).join('');
 
     $('totalMissions').textContent =
-        (initialized ? state.events.length : '—') +
-        ' / 120';
+        initialized
+            ? `${all.length*2} / 48`
+            : '— / 48';
 
-    $('totalPoints').textContent = initialized
-        ? state.events.reduce(
-            (a, e) => a + e.points,
-            0
-        ).toLocaleString('fr-FR')
-        : '—';
+    $('totalPoints').textContent =
+        initialized
+            ? ranks.reduce((a,s)=>a+s.p,0)
+            : '—';
 
     $('feed').innerHTML =
-        state.events
-            .slice(-4)
-            .reverse()
-            .map(eventLine)
-            .join('') ||
-        '<li class="muted">Les premières validations apparaîtront ici.</li>';
+        all.slice(-4).reverse().map(line).join('') ||
+        '<li>Aucun résultat.</li>';
 
     $('history').innerHTML =
-        state.events
-            .slice()
-            .reverse()
-            .map(eventLine)
-            .join('') ||
-        '<li class="muted">Aucune validation.</li>';
+        all.slice().reverse().map(line).join('') ||
+        '<li>Aucun résultat.</li>';
 
-    const last = state.events.at(-1);
+    const last = all[all.length-1];
 
     $('last').textContent = last
-        ? last.team +
-            ' · ' +
-            mission(last.station)[1] +
-            ' · +' +
-            last.points +
-            ' pts'
-        : 'Aucune validation.';
+        ? `Dernier duel : ${last.teams.map(short).join(' / ')}`
+        : 'Aucun résultat.';
 
-    const top = scores.filter(s =>
-        s.score === scores[0].score &&
-        s.count === scores[0].count
-    );
+    const top = ranks.filter(s => s.p===ranks[0].p);
 
     $('winner').hidden =
-        phase() !== 'finished' ||
-        !state.events.length;
+        phase() !== 'finished' || !all.length;
 
-    $('winner').textContent = top.length === 1
-        ? '🏆 Victoire de la ' + label(top[0].c) + ' !'
-        : '🏆 Égalité : ' +
-            top.map(s => label(s.c)).join(' et ');
+    $('winner').textContent =
+        (
+            top.length===1
+                ? '🏆 Victoire : '
+                : '🏆 Égalité : '
+        ) +
+        top.map(s=>label(s.c)).join(' / ');
 
-    updateSelection();
+    sync();
+    renderClock();
+    renderSchedule();
+    paintMatch();
 }
 
-// ==========================================
-// JURY FEEDBACK
-// ==========================================
-
-function feedback(msg, type = '') {
-    $('feedback').textContent = msg;
-
-    $('feedback').className =
-        'feedback ' + type;
-}
-
-function updateSelection() {
-    $('chosen').textContent = team
-        ? label(team.slice(0, 2)) +
-            ' · ' +
-            Number(team.slice(3))
-        : '—';
-
-    const m = mission($('station').value);
-
-    $('missionInfo').textContent = m
-        ? m[1] +
-            ' — ' +
-            m[2] +
-            (
-                team && validFor(team, m[0])
-                    ? ' · Déjà validée'
-                    : ''
-            )
-        : '';
-
-    $('validate').disabled =
-        !canWrite() ||
-        !initialized ||
-        !team ||
-        validFor(team, $('station').value) ||
-        phase() !== 'running';
-}
-
-// ==========================================
-// QR RECOGNITION
-// ==========================================
+// RECONNAISSANCE IMMÉDIATE DES ÉQUIPES
 
 function selectTeam(raw) {
-    const s = String(raw || '')
+    if (writing) return;
+
+    let t = String(raw||'')
         .trim()
         .toUpperCase()
-        .replace(/^CPFQ:\s*/, '');
+        .replace(/^CPFQ:\s*/,'');
 
-    if (!TEAMS.includes(s)) {
-        team = null;
+    if (/^[A-D][12]$/.test(t)) {
+        t = expand(t);
+    }
 
-        updateSelection();
+    const m = currentMatch();
 
+    if (!TEAMS.includes(t)) {
+        feedback('QR non reconnu : '+t,'err');
+        return;
+    }
+
+    if (!m || !m.teams.includes(t)) {
         feedback(
-            'QR détecté, mais non reconnu. Utilise un dossard CPF QR Quest.',
+            short(t)+' : mauvaise station ou rotation.',
             'err'
         );
 
         return;
     }
 
-    team = s;
-
-    updateSelection();
-
-    if (!jury || !cloudAuth?.currentUser) {
-        feedback(
-            s + ' détecté — connecte-toi au portail jury.',
-            'err'
-        );
-
+    if (state.matches[m.id]) {
+        feedback('Duel déjà enregistré.','err');
         return;
     }
 
-    if (!cloudReady || !connected) {
-        feedback(
-            s + ' détecté — Firebase hors ligne ou accès refusé. Aucun point enregistré.',
-            'err'
-        );
+    if (selected.has(t)) return;
 
-        return;
-    }
+    selected.add(t);
 
-    if (!initialized) {
-        feedback(
-            s + ' détecté — initialise la compétition dans Administration.',
-            'err'
-        );
+    paintMatch();
 
-        return;
-    }
-
-    if (phase() !== 'running') {
-        feedback(
-            s + ' détecté — démarre le chronomètre dans Administration. Aucun point enregistré.',
-            'err'
-        );
-
-        return;
-    }
-
-    if (validFor(s, $('station').value)) {
-        feedback(
-            s + ' : mission déjà validée.',
-            'err'
-        );
-
-        return;
-    }
+    navigator.vibrate?.(50);
 
     feedback(
-        '✓ ' + s + ' reconnu.',
+        selected.size===2
+            ? '✓ Les deux équipes sont reconnues. Choisis le résultat.'
+            : `✓ ${short(t)} reconnu. Scanne le deuxième dossard.`,
         'ok'
     );
 
-    if ($('auto').checked) {
-        validate();
+    if (selected.size===2) {
+        stopCamera();
+
+        if (innerWidth<760) {
+            $('resultPanel').scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest'
+            });
+        }
     }
 }
 
-// ==========================================
-// AUTOMATIC VALIDATION
-// ==========================================
+async function submitResult(winner) {
+    const m = currentMatch();
 
-async function validate() {
-    if (!jury || !team || writing) return;
-
-    const t = team;
-    const m = $('station').value;
-    const p = points;
-
-    let reason = '';
+    if (
+        !m ||
+        !m.teams.every(t=>selected.has(t)) ||
+        !(winner==='draw'||m.teams.includes(winner))
+    ) return;
 
     const ok = await save(s => {
-        reason = '';
-
         if (
-            s.phase !== 'running' ||
-            !s.endAt ||
-            s.endAt <= now()
-        ) {
-            reason = 'La compétition doit être en cours.';
+            !['running','paused'].includes(phase(s)) ||
+            m.r>round(s)
+        ) return 'Rotation non ouverte.';
 
-            return false;
+        if (s.matches[m.id]) {
+            return 'Ce duel est déjà enregistré.';
         }
 
-        if (
-            s.events.some(e =>
-                e.team === t &&
-                e.station === m
-            )
-        ) {
-            reason = 'Mission déjà validée.';
-
-            return false;
-        }
-
-        s.events.push({
-            team: t,
-            station: m,
-            points: p,
+        s.matches[m.id] = {
+            winner,
             at: now()
-        });
+        };
     });
 
     if (ok) {
-        team = null;
-
-        updateSelection();
+        clearScans();
 
         feedback(
-            '✓ ' + t + ' · +' + p +
-            ' points enregistrés. Prêt pour le suivant.',
+            '✓ Duel enregistré dans Firebase. TBI actualisé.',
             'ok'
         );
-
-        navigator.vibrate?.(70);
-
-    } else if (reason) {
-        feedback(reason, 'err');
     }
 }
 
-// ==========================================
-// CAMERA SCANNER
-// ==========================================
+// SCANNER QR RAPIDE
 
-async function startCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-        feedback(
-            'Caméra indisponible. Ouvre le site HTTPS dans Safari ou Chrome, ou utilise la photo / saisie manuelle.',
-            'err'
-        );
-
-        return;
+try {
+    if ('BarcodeDetector' in window) {
+        detector = new BarcodeDetector({
+            formats: ['qr_code']
+        });
     }
+} catch(e) {}
 
-    if (
-        typeof window.jsQR !== 'function' &&
-        !detector
-    ) {
-        feedback(
-            'Lecteur QR non chargé. Actualise la page après publication GitHub Actions.',
-            'err'
-        );
+const ctx = $('canvas').getContext('2d',{
+    willReadFrequently: true
+});
 
-        return;
-    }
+function decode(src,w,h,full=false) {
+    if (!window.jsQR || !w || !h) return '';
 
-    const token = ++scanToken;
+    const crop = full ? 1 : 0.76;
 
-    $('startCamera').disabled = true;
+    const sw = Math.round(w*crop);
+    const sh = Math.round(h*crop);
 
-    lastCode = '';
-    lastScan = 0;
+    const scale = Math.min(
+        1,
+        (full?960:720)/Math.max(sw,sh)
+    );
+
+    const c = $('canvas');
+
+    const dw = Math.max(1,Math.round(sw*scale));
+    const dh = Math.max(1,Math.round(sh*scale));
+
+    if (c.width!==dw) c.width=dw;
+    if (c.height!==dh) c.height=dh;
+
+    ctx.drawImage(
+        src,
+        (w-sw)/2,
+        (h-sh)/2,
+        sw,
+        sh,
+        0,
+        0,
+        dw,
+        dh
+    );
+
+    const d = ctx.getImageData(0,0,dw,dh);
+
+    return window.jsQR(
+        d.data,
+        dw,
+        dh,
+        {
+            inversionAttempts: 'dontInvert'
+        }
+    )?.data || '';
+}
+
+async function scanLoop(k) {
+    if (k!==token || !stream) return;
+
+    let raw = '';
+
+    const v = $('video');
 
     try {
-        const s =
-            await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: {
-                        ideal: 'environment'
-                    },
-                    width: {
-                        ideal: 1280
-                    },
-                    height: {
-                        ideal: 720
-                    }
+        if (v.readyState>=2 && v.videoWidth) {
+            if (detector) {
+                try {
+                    raw =
+                        (await detector.detect(v))[0]?.rawValue ||
+                        '';
+                } catch(e) {
+                    detector=null;
+                }
+            }
+
+            if (k!==token) return;
+
+            if (!raw) {
+                raw = decode(
+                    v,
+                    v.videoWidth,
+                    v.videoHeight,
+                    ++frames%3===0
+                );
+            }
+        }
+    } catch(e) {
+        feedback('Lecture QR : '+e.message,'err');
+    }
+
+    if (k!==token) return;
+
+    if (raw) {
+        if (
+            raw!==lastRaw ||
+            Date.now()-lastSeen>800
+        ) {
+            lastRaw=raw;
+            selectTeam(raw);
+        }
+
+        lastSeen=Date.now();
+    }
+
+    setTimeout(()=>scanLoop(k),90);
+}
+
+async function startCamera() {
+    if (!jury) return;
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+        feedback(
+            'Caméra indisponible. Utilise HTTPS ou le code manuel.',
+            'err'
+        );
+
+        return;
+    }
+
+    if (!detector && !window.jsQR) {
+        feedback(
+            'Lecteur QR absent. Vérifie la publication GitHub.',
+            'err'
+        );
+
+        return;
+    }
+
+    stopCamera();
+
+    const k = ++token;
+
+    $('startCamera').disabled=true;
+
+    try {
+        const s = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: {
+                    ideal: 'environment'
                 },
-                audio: false
-            });
+                width: {
+                    ideal: 1280
+                },
+                height: {
+                    ideal: 720
+                }
+            },
+            audio: false
+        });
 
-        if (token !== scanToken || !jury) {
-            s.getTracks().forEach(t => t.stop());
-
+        if (k!==token || !jury) {
+            s.getTracks().forEach(t=>t.stop());
             return;
         }
 
-        stream = s;
+        stream=s;
 
-        const v = $('video');
+        const v=$('video');
 
-        v.srcObject = s;
+        v.srcObject=s;
+        v.hidden=false;
 
-        v.setAttribute('playsinline', '');
-
-        v.muted = true;
-        v.hidden = false;
-
-        $('target').hidden = false;
-        $('cameraHint').hidden = true;
+        $('cameraHint').hidden=true;
+        $('target').hidden=false;
 
         await v.play();
 
-        if (token !== scanToken) return;
+        if (k!==token) return;
 
-        $('stopCamera').disabled = false;
+        $('stopCamera').disabled=false;
 
         feedback(
-            'Caméra active — présente un QR entier, à 15–30 cm environ.'
+            'Caméra active : présente un QR bien éclairé.'
         );
 
-        scanLoop(token);
+        scanLoop(k);
 
-    } catch (e) {
-        if (token === scanToken) {
+        try {
+            const track=s.getVideoTracks()[0];
+
+            if (
+                track?.getCapabilities?.()
+                    .focusMode?.includes('continuous')
+            ) {
+                track.applyConstraints({
+                    advanced: [{
+                        focusMode: 'continuous'
+                    }]
+                }).catch(()=>{});
+            }
+        } catch(e) {}
+
+    } catch(e) {
+        if (k===token) {
             stopCamera();
 
             feedback(
-                'Caméra : ' +
-                (
-                    e.name === 'NotAllowedError'
-                    ? 'Autorisation refusée. Autorise la caméra dans les paramètres du navigateur.'
-                    : e.message
-                ) +
-                ' Utilise aussi la photo ou la saisie manuelle.',
+                'Caméra : '+e.message+
+                ' — utilise le code manuel ou une photo.',
                 'err'
             );
         }
@@ -791,931 +1116,548 @@ async function startCamera() {
 }
 
 function stopCamera() {
-    scanToken++;
+    token++;
 
-    if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-    }
+    stream?.getTracks().forEach(t=>t.stop());
 
-    stream = null;
+    stream=null;
 
-    $('video').srcObject = null;
-    $('video').hidden = true;
+    $('video').srcObject=null;
+    $('video').hidden=true;
 
-    $('target').hidden = true;
-    $('cameraHint').hidden = false;
+    $('target').hidden=true;
+    $('cameraHint').hidden=false;
 
-    $('startCamera').disabled = false;
-    $('stopCamera').disabled = true;
+    $('startCamera').disabled=false;
+    $('stopCamera').disabled=true;
 
-    lastCode = '';
-    lastScan = 0;
+    lastRaw='';
+    lastSeen=0;
 }
 
-// ==========================================
-// QR DECODER
-// ==========================================
+$('startCamera').onclick=startCamera;
+$('stopCamera').onclick=stopCamera;
 
-function decodeFrame(
-    source,
-    w,
-    h,
-    maxWidth = 1280
-) {
-    if (
-        typeof window.jsQR !== 'function' ||
-        !w ||
-        !h
-    ) {
-        return '';
+$('clearTeam').onclick=()=>{
+    clearScans();
+    feedback('Prêt à scanner.');
+};
+
+$('manualBtn').onclick=()=>{
+    selectTeam($('manual').value);
+    $('manual').value='';
+};
+
+$('manual').onkeydown=e=>{
+    if (e.key==='Enter') {
+        e.preventDefault();
+        $('manualBtn').click();
     }
+};
 
-    const c = $('canvas');
+// SCAN DEPUIS UNE PHOTO
 
-    const scale = Math.min(
-        1,
-        maxWidth / Math.max(w, h)
-    );
-
-    c.width = Math.round(w * scale);
-    c.height = Math.round(h * scale);
-
-    const ctx = c.getContext('2d', {
-        willReadFrequently: true
-    });
-
-    ctx.drawImage(
-        source,
-        0,
-        0,
-        c.width,
-        c.height
-    );
-
-    const d = ctx.getImageData(
-        0,
-        0,
-        c.width,
-        c.height
-    );
-
-    return window.jsQR(
-        d.data,
-        d.width,
-        d.height,
-        {
-            inversionAttempts: 'attemptBoth'
-        }
-    )?.data || '';
-}
-
-// ==========================================
-// CONTINUOUS AUTOMATIC SCANNING
-// ==========================================
-
-async function scanLoop(token) {
-    if (token !== scanToken || !stream) return;
-
-    let raw = '';
-
-    try {
-        const v = $('video');
-
-        if (
-            v.readyState >= 2 &&
-            v.videoWidth
-        ) {
-            if (detector) {
-                try {
-                    const r =
-                        await detector.detect(v);
-
-                    raw = r[0]?.rawValue || '';
-
-                } catch (e) {
-                    detector = null;
-                }
-            }
-
-            if (!raw) {
-                raw = decodeFrame(
-                    v,
-                    v.videoWidth,
-                    v.videoHeight
-                );
-            }
-        }
-
-    } catch (e) {
-        if (token === scanToken) {
-            feedback(
-                'Erreur de lecture QR : ' + e.message,
-                'err'
-            );
-        }
-    }
-
-    if (token !== scanToken || !stream) return;
-
-    if (raw) {
-        const signature =
-            raw +
-            '|' + $('station').value +
-            '|' + phase() +
-            '|' + initialized +
-            '|' + connected +
-            '|' + cloudReady;
-
-        if (!writing && signature !== lastCode) {
-            lastCode = signature;
-
-            selectTeam(raw);
-        }
-
-        lastScan = Date.now();
-
-    } else if (Date.now() - lastScan > 850) {
-        lastCode = '';
-    }
-
-    setTimeout(
-        () => scanLoop(token),
-        160
-    );
-}
-
-// ==========================================
-// SCAN QR FROM PHOTO
-// ==========================================
-
-const photoLabel =
-    document.createElement('label');
-
-photoLabel.className = 'formlabel';
-
-photoLabel.textContent =
-    'Autre méthode : scanner une photo du QR';
-
-const photoInput =
-    document.createElement('input');
-
-photoInput.type = 'file';
-photoInput.accept = 'image/*';
-photoInput.style.display = 'block';
-
-photoLabel.appendChild(photoInput);
-
-$('feedback').before(photoLabel);
-
-photoInput.onchange = async () => {
-    const file = photoInput.files?.[0];
+$('photo').onchange=async()=>{
+    const file=$('photo').files[0];
 
     if (!file) return;
 
     stopCamera();
 
-    const u = URL.createObjectURL(file);
+    const u=URL.createObjectURL(file);
 
     try {
-        const img = new Image();
+        const img=new Image();
 
-        img.src = u;
+        img.src=u;
 
         await img.decode();
 
         if (!jury) return;
 
-        let raw = '';
+        let raw='';
 
         if (detector) {
             try {
-                raw =
+                raw=
                     (await detector.detect(img))[0]?.rawValue ||
                     '';
-
-            } catch (e) {}
+            } catch(e) {}
         }
 
         if (!raw) {
-            raw = decodeFrame(
+            raw=decode(
                 img,
                 img.naturalWidth,
                 img.naturalHeight,
-                1800
+                true
             );
         }
 
         if (raw) {
             selectTeam(raw);
-
         } else {
             feedback(
-                'Aucun QR trouvé dans cette photo. Prends une photo nette et bien éclairée.',
+                'QR illisible sur la photo.',
                 'err'
             );
         }
 
-    } catch (e) {
-        feedback(
-            'Photo illisible : ' + e.message,
-            'err'
-        );
+    } catch(e) {
+        feedback(e.message,'err');
 
     } finally {
         URL.revokeObjectURL(u);
-
-        photoInput.value = '';
+        $('photo').value='';
     }
 };
 
-// ==========================================
-// PUBLIC AND JURY INTERFACES
-// ==========================================
-
-function showPublic() {
-    stopCamera();
-
-    $('jury').hidden = true;
-    $('public').hidden = false;
-
-    render();
-}
-
-function showJury(name = 'Scan') {
-    exitTbi();
-
-    $('public').hidden = true;
-    $('jury').hidden = false;
-
-    tab(name);
-
-    render();
-}
-
-function tab(name) {
-    if (name !== 'Scan') {
-        stopCamera();
-    }
-
-    ['Scan', 'Cards', 'Admin'].forEach(n => {
-        $('jury' + n).hidden = n !== name;
-    });
-
-    document.querySelectorAll('[data-tab]')
-        .forEach(b => {
-            b.classList.toggle(
-                'active',
-                b.dataset.tab === name
-            );
-        });
-}
-
-function tbi() {
-    showPublic();
-
-    document.body.classList.add('tbi');
-
-    if (!document.fullscreenElement) {
-        document.documentElement
-            .requestFullscreen?.()
-            .catch(() => {});
-    }
-}
-
-function exitTbi() {
-    document.body.classList.remove('tbi');
-
-    if (document.fullscreenElement) {
-        document.exitFullscreen?.()
-            .catch(() => {});
-    }
-}
-
-// ==========================================
-// STATION SELECTION
-// ==========================================
-
-$('station').innerHTML = MISSIONS.map(m =>
-    `<option value="${m[0]}">${m[1]}</option>`
-).join('');
-
-$('station').onchange = () => {
-    team = null;
-    lastCode = '';
-
-    updateSelection();
-
-    feedback(
-        'Station modifiée. Prêt à scanner.'
-    );
+$('station').onchange=()=>{
+    clearScans();
+    feedback('Station sélectionnée.');
 };
 
-// ==========================================
-// PRINTABLE QR CARDS
-// ==========================================
+$('juryRound').onchange=()=>{
+    $('followRound').checked=false;
+    clearScans();
+};
 
-$('qrCards').innerHTML = TEAMS.map(t => {
-    const [n, d] = QR[t];
+$('followRound').onchange=()=>{
+    if ($('followRound').checked) {
+        $('juryRound').value=String(round());
+        clearScans();
+    }
+};
+
+// GÉNÉRATION DES HUIT DOSSARDS
+
+$('qrCards').innerHTML=TEAMS.map((t,k)=>{
+    const b=atob(qrBits[k]);
+
+    let d='';
+
+    for(let i=0;i<441;i++) {
+        if(b.charCodeAt(i>>3)&(1<<(i&7))) {
+            d+=`M${i%21+4} ${Math.floor(i/21)+4}h1v1h-1z`;
+        }
+    }
 
     return `
         <div class="qr">
             <strong>
-                ${label(t.slice(0, 2))}
-                · Éq. ${Number(t.slice(3))}
+                ${label(t.slice(0,2))} · ${short(t)}
             </strong>
 
             <svg
-                viewBox="0 0 ${n} ${n}"
-                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 29 29"
                 shape-rendering="crispEdges"
-                aria-label="QR ${t}"
             >
                 <rect
-                    width="${n}"
-                    height="${n}"
+                    width="29"
+                    height="29"
                     fill="white"
                 />
 
                 <path d="${d}" fill="black"/>
             </svg>
 
-            <strong style="font-size:13px">
-                ${t}
-            </strong>
-
-            <p>Présenter ce QR au jury</p>
+            <b>${t}</b>
         </div>
     `;
 }).join('');
 
-// ==========================================
-// FIREBASE AUTHENTICATION
-// ==========================================
+$('print').onclick=()=>window.print();
 
-const requestedView =
-    new URLSearchParams(location.search)
-        .get('view');
+// NAVIGATION ET CONNEXION
 
-let loginTab = requestedView === 'admin'
-    ? 'Admin'
-    : 'Scan';
+function exitTbi() {
+    document.body.classList.remove('tbi');
 
-function openLogin(name = 'Scan') {
-    loginTab = name;
+    if(document.fullscreenElement) {
+        document.exitFullscreen?.().catch(()=>{});
+    }
+}
 
-    if (jury) {
-        showJury(name);
+function showPublic() {
+    stopCamera();
 
+    $('jury').hidden=true;
+    $('public').hidden=false;
+
+    render();
+}
+
+function tab(n) {
+    if(n!=='Scan') stopCamera();
+
+    ['Scan','Cards','Admin'].forEach(x=>{
+        $('jury'+x).hidden=x!==n;
+    });
+
+    document.querySelectorAll('[data-tab]')
+        .forEach(b=>{
+            b.classList.toggle(
+                'active',
+                b.dataset.tab===n
+            );
+        });
+}
+
+function showJury(n) {
+    exitTbi();
+
+    $('public').hidden=true;
+    $('jury').hidden=false;
+
+    tab(n);
+    render();
+}
+
+function openLogin(n) {
+    loginTab=n;
+
+    if(jury) {
+        showJury(n);
         return;
     }
 
     exitTbi();
 
-    $('login').hidden = false;
-
-    $('username').value = 'admin@cpf.edu.lb';
-
-    $('password').value = '';
-
-    $('loginError').hidden = true;
-
-    $('password').focus();
+    $('login').hidden=false;
+    $('password').value='';
+    $('loginError').hidden=true;
 }
 
-$('juryBtn').onclick = () => {
-    openLogin('Scan');
-};
+$('juryBtn').onclick=()=>openLogin('Scan');
 
-$('closeLogin').onclick = () => {
-    $('login').hidden = true;
-};
-
-$('loginForm').onsubmit = async e => {
-    e.preventDefault();
-
-    $('loginError').hidden = true;
-
-    try {
-        if (!cloudAuth) {
-            throw Error(
-                'Firebase pas encore chargé. Vérifie la connexion.'
-            );
-        }
-
-        await cloudAuth.signInWithEmailAndPassword(
-            'admin@cpf.edu.lb',
-            $('password').value
-        );
-
-        $('password').value = '';
-
-        jury = true;
-
-        $('auto').checked = true;
-
-        $('login').hidden = true;
-
-        showJury(loginTab);
-
-    } catch (err) {
-        $('loginError').textContent = err.message;
-        $('loginError').hidden = false;
-    }
-};
-
-$('logout').onclick = () => {
-    jury = false;
-    team = null;
-
-    $('auto').checked = true;
-
-    cloudAuth?.signOut();
-
+$('publicBtn').onclick=()=>{
+    exitTbi();
     showPublic();
 };
 
-// ==========================================
-// INTERFACE BUTTONS
-// ==========================================
+$('tbiBtn').onclick=()=>{
+    showPublic();
 
-$('publicBtn').onclick = showPublic;
+    document.body.classList.add('tbi');
 
-$('tbiBtn').onclick = tbi;
+    document.documentElement
+        .requestFullscreen?.()
+        .catch(()=>{});
+};
 
-$('exitTbi').onclick = exitTbi;
+$('exitTbi').onclick=exitTbi;
+
+$('closeLogin').onclick=()=>{
+    $('login').hidden=true;
+};
 
 document.querySelectorAll('[data-tab]')
-    .forEach(b => {
-        b.onclick = () => tab(b.dataset.tab);
+    .forEach(b=>{
+        b.onclick=()=>tab(b.dataset.tab);
     });
 
-$('startCamera').onclick = startCamera;
+$('loginForm').onsubmit=async e=>{
+    e.preventDefault();
 
-$('stopCamera').onclick = stopCamera;
+    const btn=e.currentTarget.querySelector('[type=submit]');
 
-$('manualBtn').onclick = () => {
-    selectTeam($('manual').value);
+    btn.disabled=true;
 
-    $('manual').value = '';
-};
+    $('loginError').hidden=true;
 
-$('manual').onkeydown = e => {
-    if (e.key === 'Enter') {
-        $('manualBtn').click();
-    }
-};
+    try {
+        if(!auth) throw Error('Firebase non chargé.');
 
-$('clearTeam').onclick = () => {
-    team = null;
-    lastCode = '';
-
-    updateSelection();
-
-    feedback('Prêt à scanner.');
-};
-
-document.querySelectorAll('[data-points]')
-    .forEach(b => {
-        b.onclick = () => {
-            points = Number(b.dataset.points);
-
-            document
-                .querySelectorAll('[data-points]')
-                .forEach(x => {
-                    x.classList.toggle(
-                        'active',
-                        x === b
-                    );
-                });
-        };
-    });
-
-$('validate').onclick = validate;
-
-$('print').onclick = () => {
-    window.print();
-};
-
-// ==========================================
-// ADMINISTRATION — START
-// ==========================================
-
-$('startRace').onclick = () => save(s => {
-    if (s.phase === 'ready') {
-        const n = Math.max(
-            1,
-            Math.min(
-                180,
-                Number($('duration').value) || 60
-            )
+        await auth.signInWithEmailAndPassword(
+            EMAIL,
+            $('password').value
         );
 
-        s.duration = n * 60;
-        s.remaining = n * 60;
-    }
+        $('password').value='';
 
+        jury=auth.currentUser?.email===EMAIL;
+
+        if(!jury) throw Error('Compte non autorisé.');
+
+        $('login').hidden=true;
+
+        showJury(loginTab);
+
+    } catch(err) {
+        $('loginError').textContent=err.message;
+        $('loginError').hidden=false;
+
+    } finally {
+        btn.disabled=false;
+    }
+};
+
+$('logout').onclick=async()=>{
+    stopCamera();
+
+    jury=false;
+
+    clearScans();
+    showPublic();
+
+    try {
+        await auth?.signOut();
+
+    } catch(e) {
+        adminMessage(e.message);
+    }
+};
+
+// ADMINISTRATION
+
+$('initRace').onclick=()=>{
     if (
-        s.phase === 'ready' ||
-        s.phase === 'paused'
-    ) {
-        s.endAt =
-            now() + s.remaining * 1000;
-
-        s.phase = 'running';
-    }
-});
-
-// ==========================================
-// ADMINISTRATION — PAUSE
-// ==========================================
-
-$('pauseRace').onclick = () => save(s => {
-    if (s.phase === 'running') {
-        s.remaining = s.endAt
-            ? Math.max(
-                0,
-                Math.ceil(
-                    (s.endAt - now()) / 1000
-                )
-            )
-            : s.remaining;
-
-        s.endAt = null;
-
-        s.phase = s.remaining
-            ? 'paused'
-            : 'finished';
-    }
-});
-
-// ==========================================
-// ADMINISTRATION — FINISH
-// ==========================================
-
-$('finishRace').onclick = () => save(s => {
-    s.remaining = 0;
-    s.endAt = null;
-    s.phase = 'finished';
-});
-
-// ==========================================
-// ADMINISTRATION — RESET TIMER
-// ==========================================
-
-$('resetTimer').onclick = () => {
-    if (
-        confirm(
-            'Remettre le chrono à zéro sans effacer les scores ?'
+        legacy &&
+        !confirm(
+            'Remplacer les anciens résultats par le nouveau championnat ? Exporte les anciennes données dans Firebase avant de confirmer.'
         )
-    ) {
-        save(s => {
-            s.remaining = s.duration;
-            s.endAt = null;
-            s.phase = 'ready';
+    ) return;
 
-            $('duration').value =
-                s.duration / 60;
+    save(()=>{},true);
+};
+
+$('startRace').onclick=()=>save(s=>{
+    if(!['ready','paused'].includes(phase(s))) {
+        return 'Départ impossible.';
+    }
+
+    s.endAt=now()+s.remaining*1000;
+    s.phase='running';
+});
+
+$('pauseRace').onclick=()=>save(s=>{
+    if(phase(s)!=='running') {
+        return 'Chrono non actif.';
+    }
+
+    s.remaining=remaining(s);
+    s.endAt=null;
+    s.phase='paused';
+});
+
+$('finishRace').onclick=()=>{
+    if(confirm('Terminer la compétition ?')) {
+        save(s=>{
+            s.remaining=0;
+            s.endAt=null;
+            s.phase='finished';
         });
     }
 };
 
-// ==========================================
-// ADMINISTRATION — UNDO
-// ==========================================
+$('resetTimer').onclick=()=>{
+    if(confirm('Remettre le chrono à 42 minutes ?')) {
+        save(s=>{
+            if(Object.keys(s.matches).length) {
+                return 'Il existe des résultats : utilise la réinitialisation complète si nécessaire.';
+            }
 
-$('undo').onclick = () => {
-    if (
-        state.events.length &&
-        confirm(
-            'Annuler la dernière validation ?'
-        )
-    ) {
-        save(s => s.events.pop());
-    }
-};
-
-// ==========================================
-// ADMINISTRATION — RESET ALL
-// ==========================================
-
-$('resetAll').onclick = () => {
-    if (
-        confirm(
-            'Effacer tous les scores et réinitialiser la compétition ?'
-        )
-    ) {
-        save(s => {
-            Object.assign(s, blank());
-
-            $('duration').value = 60;
+            s.remaining=DURATION;
+            s.endAt=null;
+            s.phase='ready';
         });
     }
 };
 
-// ==========================================
-// INITIALIZE COMPETITION
-// ==========================================
+$('undo').onclick=()=>{
+    if(confirm('Annuler le dernier duel (les deux scores) ?')) {
+        save(s=>{
+            const ids=Object.keys(s.matches).sort(
+                (a,b)=>
+                    s.matches[b].at-s.matches[a].at ||
+                    b.localeCompare(a)
+            );
 
-$('initRace').onclick = async () => {
-    const ok = await save(raw => {
-        Object.assign(raw, blank());
-    }, true);
+            if(!ids.length) return 'Aucun duel.';
 
-    if (ok) {
-        alert('Compétition initialisée.');
+            delete s.matches[ids[0]];
+        });
     }
 };
 
-// ==========================================
-// EXPORT RESULTS
-// ==========================================
+$('resetAll').onclick=()=>{
+    if(confirm('Effacer tous les résultats du championnat ?')) {
+        save(s=>{
+            Object.assign(s,blank());
+        });
+    }
+};
 
-$('exportCsv').onclick = () => {
-    const csv =
-        'Equipe;Station;Points;Date\n' +
-        state.events.map(e => [
-            e.team,
-            e.station,
-            e.points,
-            new Date(e.at).toISOString()
-        ].join(';')).join('\n');
+// EXPORTATION DES RÉSULTATS
 
-    const url = URL.createObjectURL(
+$('exportCsv').onclick=()=>{
+    const csv=
+        'Rotation;Station;Equipe;Points\n'+
+        results().flatMap(m=>
+            m.teams.map(t=>[
+                m.r+1,
+                STATIONS[m.s],
+                t,
+                pts(m,t)
+            ].join(';'))
+        ).join('\n');
+
+    const u=URL.createObjectURL(
         new Blob(
-            ['\uFEFF' + csv],
+            ['\uFEFF'+csv],
             {
                 type: 'text/csv;charset=utf-8'
             }
         )
     );
 
-    const a = document.createElement('a');
+    const a=document.createElement('a');
 
-    a.href = url;
-
-    a.download =
-        'CPF-QR-QUEST-resultats.csv';
+    a.href=u;
+    a.download='CPF-QR-QUEST.csv';
 
     a.click();
 
-    setTimeout(
-        () => URL.revokeObjectURL(url),
-        1000
-    );
+    setTimeout(()=>URL.revokeObjectURL(u),1000);
 };
 
-// ==========================================
-// SHARE WEBSITE AND TBI
-// ==========================================
+function url(v) {
+    const u=new URL(location.href);
 
-function sharedURL(view) {
-    const u = new URL(location.href);
+    u.search='';
 
-    u.search = '';
-
-    if (view) {
-        u.searchParams.set('view', view);
-    }
+    if(v) u.searchParams.set('view',v);
 
     return u.href;
 }
 
-$('openDisplay').onclick = () => {
-    window.open(
-        sharedURL('tbi'),
-        '_blank',
-        'noopener'
-    );
+$('openDisplay').onclick=()=>{
+    window.open(url('tbi'),'_blank','noopener');
 };
 
-$('copyShared').onclick = async () => {
-    const link = sharedURL();
-
+$('copyShared').onclick=async()=>{
     try {
-        await navigator.clipboard.writeText(link);
-
+        await navigator.clipboard.writeText(url());
         alert('Lien copié.');
 
-    } catch (e) {
-        prompt('Copie ce lien :', link);
+    } catch(e) {
+        prompt('Copie ce lien :',url());
     }
 };
 
-// ==========================================
-// CONFIGURATION — BUTTON HIDDEN BY CSS
-// ==========================================
+// CONNEXION FIREBASE EN TEMPS RÉEL
 
-$('cloudBtn').onclick = () => {
-    $('cloudModal').hidden = false;
-};
-
-$('cloudClose').onclick = () => {
-    $('cloudModal').hidden = true;
-};
-
-$('copyRules').onclick = async () => {
+function connectCloud() {
     try {
-        await navigator.clipboard.writeText(
-            $('rulesText').value
-        );
-
-        alert('Règles copiées.');
-
-    } catch (e) {
-        $('rulesText').focus();
-        $('rulesText').select();
-
-        alert('Copie le texte sélectionné.');
-    }
-};
-
-// ==========================================
-// REAL-TIME FIREBASE CONNECTION
-// ==========================================
-
-async function connectCloud() {
-    try {
-        syncStatus('Connexion Firebase…');
-
-        if (!cloudConfig?.apiKey) {
+        if(!window.CPF_FIREBASE_CONFIG?.apiKey) {
             throw Error(
-                'Configuration absente : configure FIREBASE_API_KEY dans GitHub Actions et publie via le workflow.'
+                'Configuration GitHub Actions absente.'
             );
         }
 
-        if (!window.firebase) {
-            throw Error(
-                'SDK Firebase absent : publie via GitHub Actions.'
-            );
+        if(!window.firebase) {
+            throw Error('SDK Firebase absent.');
         }
 
-        cloud = window.firebase.initializeApp(
-            cloudConfig
-        );
+        const app=window.firebase.apps.length
+            ? window.firebase.app()
+            : window.firebase.initializeApp(
+                window.CPF_FIREBASE_CONFIG
+            );
 
-        cloudAuth = cloud.auth();
+        auth=app.auth();
 
-        const db = cloud.database();
+        const db=app.database();
 
-        cloudRef = db.ref(
-            'cpfQuestOfficial/state'
-        );
+        ref=db.ref('cpfQuestOfficial/state');
 
-        cloudAuth.onAuthStateChanged(user => {
-            jury =
-                user?.email === 'admin@cpf.edu.lb';
+        auth.onAuthStateChanged(u=>{
+            jury=u?.email===EMAIL;
 
-            if (!jury && !$('jury').hidden) {
+            if(jury&&!$('login').hidden) {
+                $('login').hidden=true;
+
+                showJury(loginTab);
+
+            } else if(!jury&&!$('jury').hidden) {
                 showPublic();
             }
 
-            if (jury && !$('login').hidden) {
-                $('login').hidden = true;
-
-                showJury(loginTab);
-            }
-
-            render();
+            controls();
         });
 
         db.ref('.info/serverTimeOffset')
-            .on('value', s => {
-                clockOffset = s.val() || 0;
+            .on('value',s=>{
+                offset=s.val()||0;
             });
 
         db.ref('.info/connected')
-            .on('value', s => {
-                connected = s.val() === true;
+            .on('value',s=>{
+                connected=s.val()===true;
 
-                syncStatus(
-                    connected && cloudReady
-                        ? (
-                            initialized
-                                ? '● En direct'
-                                : 'Connecté — initialise la compétition'
-                        )
-                        : connected
-                            ? 'Chargement des scores…'
-                            : 'Hors ligne — aucune validation confirmée'
-                );
-
-                render();
+                sync();
+                renderClock();
             });
 
-        cloudRef.on(
+        ref.on(
             'value',
-            s => {
-                state = normalize(s.val());
 
-                initialized = s.exists();
+            s=>{
+                loaded=true;
+                problem='';
 
-                cloudReady = true;
-
-                syncStatus(
-                    connected
-                        ? (
-                            initialized
-                                ? '● En direct'
-                                : 'Connecté — initialise la compétition'
-                        )
-                        : 'Hors ligne'
-                );
-
-                render();
+                receive(s.val());
             },
 
-            err => {
-                cloudReady = false;
+            e=>{
+                loaded=false;
+                problem='Firebase : '+e.message;
 
-                syncStatus(
-                    'Accès refusé : publie les règles dans Firebase'
-                );
-
-                console.error(err);
-
-                render();
+                sync();
+                controls();
             }
         );
 
-    } catch (err) {
-        syncStatus(
-            'Connexion Firebase impossible : ' +
-            err.message
-        );
-
-        console.error(err);
-
-        render();
+    } catch(e) {
+        problem=e.message;
+        sync();
     }
 }
 
-// ==========================================
-// CONNECTION DIAGNOSTIC — 15 SECONDS
-// ==========================================
-
-setTimeout(() => {
-    if (!connected || !cloudReady) {
-        const current =
-            $('syncLabel').textContent;
-
-        if (
-            !/Accès refusé|Connexion Firebase impossible/
-                .test(current)
-        ) {
-            syncStatus(
-                'Firebase : connexion non établie. Vérifie Internet, la publication GitHub Actions et les règles Firebase.'
-            );
-        }
-    }
-}, 15000);
-
-// ==========================================
-// START APPLICATION
-// ==========================================
+// LANCEMENT DU SITE
 
 window.addEventListener(
     'pagehide',
     stopCamera
 );
 
-let expiredShown = false;
-
-setInterval(() => {
-    renderClock();
-
-    const expired =
-        state.phase === 'running' &&
-        remaining() === 0;
-
-    if (expired && !expiredShown) {
-        render();
-    }
-
-    expiredShown = expired;
-
-}, 250);
-
-$('auto').checked = true;
-
-connectCloud();
-
-if (requestedView === 'tbi') {
+if(view==='tbi') {
     document.body.classList.add('tbi');
 }
 
 render();
+connectCloud();
 
-if (
-    requestedView === 'admin' ||
-    requestedView === 'jury'
-) {
+if(view==='admin'||view==='jury') {
     openLogin(
-        requestedView === 'admin'
-            ? 'Admin'
-            : 'Scan'
+        view==='admin'?'Admin':'Scan'
     );
 }
 
-if (requestedView === 'setup') {
-    $('cloudModal').hidden = false;
-}
+setInterval(()=>{
+    renderClock();
+
+    $('winner').hidden=
+        phase()!=='finished' ||
+        !Object.keys(state.matches).length;
+
+},250);
+
+setTimeout(()=>{
+    if(!loaded&&!problem) {
+        problem=
+            'Firebase ne répond pas. Vérifie Internet et les règles.';
+
+        sync();
+    }
+},15000);
