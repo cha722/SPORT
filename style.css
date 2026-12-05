@@ -1,69 +1,475 @@
 
-/* CPF QR QUEST — DUELS ET VERSION MOBILE */
+/* =========================================
+   CPF QR QUEST — DESIGN COMPLET
+   ========================================= */
 
-#cloudBtn {
+:root {
+    --navy: #074568;
+    --blue: #007bb6;
+    --yellow: #ffcf16;
+    --orange: #f15b2b;
+    --green: #009459;
+    --red: #c53f49;
+    --light: #e5f4fc;
+    --ink: #12374c;
+    --muted: #536d7d;
+    --line: #d8e6ed;
+    --bg: #f2f7fa;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    overflow-x: hidden;
+}
+
+[hidden] {
     display: none !important;
 }
 
-.matchTeams {
+button, input, select, textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-weight: 750;
+    background: var(--blue);
+    color: white;
+    min-height: 44px;
+    touch-action: manipulation;
+    transition: background .15s, transform .15s;
+}
+
+button:hover:not(:disabled) {
+    filter: brightness(.94);
+}
+
+button:active:not(:disabled) {
+    transform: scale(.98);
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid #70bce6;
+    outline-offset: 2px;
+}
+
+.secondary {
+    background: #e5f0f7;
+    color: var(--navy);
+}
+
+.danger {
+    background: #fbe9eb;
+    color: #a22d37;
+}
+
+.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+}
+
+h2, h3 {
+    margin-top: 0;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 16px 0;
+}
+
+/* HEADER ET LOGO */
+
+header {
+    background: white;
+    border-bottom: 1px solid var(--line);
+    padding: 16px max(20px, calc((100% - 1400px) / 2));
     display: flex;
     align-items: center;
-    gap: 10px;
-    justify-content: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
 }
 
-.teamScan {
-    flex: 1;
-    min-width: 0;
-    padding: 14px 8px;
-    text-align: center;
-    background: #edf5fa;
-    border: 2px solid #d8e6ed;
-    border-radius: 14px;
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 21px;
+    font-weight: 900;
+    color: var(--navy);
+    letter-spacing: -.5px;
 }
 
-.teamScan strong,
-.teamScan span {
+.school-logo {
+    width: 200px;
+    max-width: 100%;
+    height: 58px;
+    object-fit: contain;
+}
+
+.brand small {
     display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .3px;
+    margin-top: 4px;
 }
 
-.teamScan strong {
-    font-size: 28px;
-    color: #074568;
+.logo {
+    display: grid;
+    place-items: center;
+    width: 45px;
+    height: 45px;
+    background: var(--navy);
+    color: white;
+    border-radius: 12px;
+    font-weight: 900;
 }
 
-.teamScan span {
-    font-size: 13px;
-}
-
-.teamScan.scanned {
-    background: #e1f6e9;
-    border-color: #009459;
-    color: #006c40;
-}
-
-.manualrow {
+.actions {
     display: flex;
-    gap: 8px;
     align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
-.manualrow input {
-    min-width: 0;
+/* PAGE PRINCIPALE */
+
+.wrap {
+    max-width: 1400px;
+    margin: auto;
+    padding: 24px 24px 40px;
+}
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(115deg, #074568, #007bb6);
+    color: white;
+    padding: 36px 32px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+    box-shadow: 0 8px 24px #07456818;
+}
+
+.colorstripe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    height: 6px;
+}
+
+.colorstripe i {
     flex: 1;
+    background: var(--blue);
+}
+
+.colorstripe i:nth-child(2) {
+    background: var(--yellow);
+}
+
+.colorstripe i:nth-child(3) {
+    background: var(--orange);
+}
+
+.colorstripe i:nth-child(4) {
+    background: var(--green);
+}
+
+.eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #c1e5fa;
+}
+
+.hero h1 {
+    margin: 10px 0;
+    font-size: clamp(30px, 4.5vw, 62px);
+    font-weight: 950;
+    line-height: 1;
+    letter-spacing: -2px;
+}
+
+.hero p {
+    margin: 10px 0 0;
+    color: #d9effc;
+    font-size: 15px;
+}
+
+.clock {
+    min-width: 210px;
+    text-align: center;
+}
+
+.clock strong {
+    display: block;
+    font-size: clamp(55px, 7vw, 96px);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -4px;
+}
+
+.clock div {
+    color: #d5efff;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 10px;
+}
+
+/* CLASSEMENT */
+
+.sectionhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 24px 0 12px;
+}
+
+.sectionhead h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 850;
+    letter-spacing: -.5px;
+}
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 30px;
+    background: #e3edf6;
+    color: #395d77;
+    font-size: 12px;
+    font-weight: 750;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.pill.live {
+    background: #d9f5e8;
+    color: #08784d;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 19px;
+    padding: 20px;
+    min-width: 0;
+    box-shadow: 0 4px 16px #07456806;
+}
+
+.rank {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.medal {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: var(--light);
+    color: var(--navy);
+    font-size: 22px;
+    font-weight: 900;
+}
+
+#ranks .card:nth-child(1) .medal {
+    background: #fff1b9;
+    color: #9b7000;
+}
+
+#ranks .card:nth-child(2) .medal {
+    background: #e5eaf0;
+    color: #536777;
+}
+
+#ranks .card:nth-child(3) .medal {
+    background: #f8e4d3;
+    color: #985a27;
+}
+
+.rank h3 {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: -.6px;
+}
+
+.rank p,
+.muted {
+    margin: 4px 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.score {
+    margin-left: auto;
+    color: var(--navy);
+    font-size: 40px;
+    font-weight: 900;
+    letter-spacing: -1.5px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.score small {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--muted);
+    letter-spacing: 0;
+    margin-left: 4px;
+}
+
+.bar {
+    height: 11px;
+    background: #e7eff5;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 15px 0 8px;
+}
+
+.bar i {
+    display: block;
+    height: 100%;
+    border-radius: 20px;
+    transition: width .35s ease;
+}
+
+.meta {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* STATISTIQUES */
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.metric {
+    padding: 16px 20px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+}
+
+.metric b {
+    display: block;
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--navy);
+}
+
+.metric span {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* STATIONS ET PLANNING */
+
+.stationgrid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.stationbox {
+    padding: 14px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 13px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.stationbox b {
+    display: block;
+    color: var(--navy);
+    font-size: 25px;
+    margin: 6px 0;
+}
+
+.stationbox .bar {
+    margin: 6px 0;
+}
+
+.liveSchedule {
+    margin-bottom: 14px;
+    border-top: 4px solid var(--blue);
+}
+
+.liveSchedule h2 {
+    color: var(--navy);
+    font-size: 20px;
+    margin: 0 0 14px;
 }
 
 .scheduleGrid {
     display: grid;
-    grid-template-columns:
-        repeat(6,minmax(0,1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
 }
 
 .scheduleGrid > div {
-    padding: 10px;
+    padding: 14px 10px;
     background: #edf5fa;
-    border-radius: 10px;
+    border-radius: 12px;
+    text-align: center;
     min-width: 0;
 }
 
@@ -72,41 +478,534 @@
     display: block;
 }
 
+.scheduleGrid small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
 .scheduleGrid strong {
-    font-size: 18px;
-    color: #074568;
-    margin-top: 4px;
-}
-
-.liveSchedule {
-    margin-bottom: 12px;
-}
-
-#adminClock {
-    font-size: clamp(36px,7vw,64px);
+    font-size: 19px;
     font-weight: 850;
-    font-variant-numeric: tabular-nums;
-    color: #074568;
-    line-height: 1.1;
+    color: var(--navy);
+    margin-top: 5px;
 }
 
-#adminNotice {
+/* HISTORIQUE */
+
+.feed {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.feed li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+
+.feed li:last-child {
+    border-bottom: 0;
+}
+
+.feed b {
+    color: var(--green);
+}
+
+.notice {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
     overflow-wrap: anywhere;
-    margin: 0 0 12px;
+    margin: 16px 0 0;
 }
 
-#resultButtons button {
-    min-height: 54px;
-    font-size: 17px;
+/* PORTAIL JURY */
+
+.jurygrid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+.stack {
+    display: grid;
+    gap: 13px;
+}
+
+.stack h2,
+.stack p {
+    margin: 0;
+}
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.tabs button.active {
+    background: var(--navy);
+    color: white;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.formlabel {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 6px;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    border: 1px solid #cbdce6;
+    background: white;
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 46px;
+}
+
+label > select,
+label > input {
+    margin-top: 6px;
+}
+
+input[type="checkbox"] {
+    width: 18px;
+    min-height: 18px;
+    margin: 0;
+    accent-color: var(--blue);
+}
+
+input[readonly] {
+    background: #f1f5f8;
+}
+
+.checkboxline {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+}
+
+.full {
+    width: 100%;
+}
+
+/* SCANNER QR */
+
+.camera {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: #102d42;
+    color: #d4e9f7;
+    text-align: center;
+    aspect-ratio: 16 / 10;
+    border-radius: 16px;
+    overflow: hidden;
 }
 
 .camera video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
 }
 
-/* OPTIMISATION TÉLÉPHONE */
+.camera p {
+    padding: 20px;
+    z-index: 1;
+}
 
-@media (max-width:760px) {
+.target {
+    position: absolute;
+    inset: 16% 25%;
+    border: 3px solid white;
+    border-radius: 18px;
+    box-shadow: 0 0 0 999px #0003;
+    pointer-events: none;
+}
+
+.manualrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.manualrow input {
+    flex: 1;
+    min-width: 0;
+}
+
+.feedback {
+    padding: 13px;
+    border-radius: 12px;
+    background: #eaf3fb;
+    color: #235579;
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 650;
+    min-height: 45px;
+    overflow-wrap: anywhere;
+}
+
+.feedback.ok {
+    background: #ddf5e8;
+    color: #006c40;
+    border: 1px solid #b0dec4;
+}
+
+.feedback.err {
+    background: #fbe9eb;
+    color: #a22d37;
+    border: 1px solid #f0c7cb;
+}
+
+/* DUELS */
+
+.matchTeams {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.teamScan {
+    flex: 1;
+    min-width: 0;
+    padding: 18px 10px;
+    border: 2px solid #d8e6ed;
+    border-radius: 15px;
+    background: #edf5fa;
+    text-align: center;
+}
+
+.teamScan strong,
+.teamScan span {
+    display: block;
+}
+
+.teamScan strong {
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--navy);
+}
+
+.teamScan span {
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.teamScan.scanned {
+    background: #e1f6e9;
+    border-color: var(--green);
+    color: #006c40;
+}
+
+#resultPanel {
+    border-top: 4px solid var(--green);
+}
+
+#resultButtons button {
+    min-height: 57px;
+    font-size: 17px;
+}
+
+#resultButtons button:nth-child(2) {
+    background: var(--orange);
+}
+
+#resultButtons button.secondary {
+    background: #e5f0f7;
+    color: var(--navy);
+}
+
+.selected {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 13px;
+    background: #edf5fa;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.selected b {
+    font-size: 25px;
+}
+
+.quick {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.quick button {
+    background: var(--light);
+    color: var(--navy);
+}
+
+.quick button.active {
+    background: var(--blue);
+    color: white;
+}
+
+/* ADMINISTRATION */
+
+#adminClock {
+    font-size: clamp(42px, 7vw, 75px);
+    font-weight: 900;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -2px;
+    line-height: 1.2;
+}
+
+#adminNotice {
+    padding: 12px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 0 0 14px;
+}
+
+#juryAdmin .actions button {
+    flex: 1;
+}
+
+/* DOSSARDS QR */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.qr {
+    background: white;
+    border: 1px solid var(--line);
+    padding: 18px;
+    border-radius: 14px;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.qr svg {
+    width: 100%;
+    max-width: 180px;
+    display: block;
+    margin: 10px auto;
+}
+
+.qr strong {
+    font-size: 21px;
+    color: var(--navy);
+}
+
+.qr p {
+    margin: 4px 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* CONNEXION */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #08263dbb;
+    backdrop-filter: blur(5px);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.modal .card {
+    width: min(440px, 100%);
+    padding: 28px;
+    border-radius: 22px;
+    box-shadow: 0 20px 60px #0003;
+}
+
+.modal h2 {
+    color: var(--navy);
+}
+
+.setup {
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.setup textarea {
+    font-family: monospace;
+    font-size: 12px;
+}
+
+#cloudBtn,
+#cloudModal {
+    display: none !important;
+}
+
+/* VAINQUEUR */
+
+.winner {
+    margin-top: 15px;
+    padding: 22px;
+    border-radius: 15px;
+    background: var(--yellow);
+    color: var(--navy);
+    font-size: clamp(22px, 3vw, 46px);
+    font-weight: 900;
+    text-align: center;
+    box-shadow: 0 4px 18px #ffcf1640;
+}
+
+.exit {
+    display: none;
+}
+
+.sr {
+    position: absolute;
+    clip: rect(0, 0, 0, 0);
+}
+
+/* =========================================
+   MODE TBI — GRAND ÉCRAN
+   ========================================= */
+
+.tbi header {
+    display: none;
+}
+
+.tbi .wrap {
+    max-width: 1800px;
+    padding: 15px 24px;
+}
+
+.tbi .hero {
+    padding: 24px 32px;
+    border-radius: 20px;
+}
+
+.tbi .hero h1 {
+    font-size: clamp(36px, 4vw, 65px);
+}
+
+.tbi .hero .eyebrow {
+    color: #e5f4fc;
+}
+
+.tbi .clock strong {
+    font-size: clamp(65px, 8vw, 115px);
+}
+
+.tbi .sectionhead {
+    margin: 15px 0 8px;
+}
+
+.tbi .card {
+    padding: 14px 20px;
+}
+
+.tbi .rank h3 {
+    font-size: clamp(25px, 3vw, 42px);
+}
+
+.tbi .score {
+    font-size: clamp(36px, 4vw, 60px);
+}
+
+.tbi .medal {
+    width: 50px;
+    height: 50px;
+    font-size: 25px;
+}
+
+.tbi .bar {
+    height: 14px;
+    margin: 9px 0 3px;
+}
+
+.tbi .metric {
+    padding: 10px 16px;
+}
+
+.tbi .metrics {
+    margin-top: 10px;
+}
+
+.tbi .metric b {
+    font-size: 28px;
+}
+
+.tbi .stationbox {
+    padding: 8px 12px;
+}
+
+.tbi .scheduleGrid strong {
+    font-size: clamp(16px, 1.8vw, 27px);
+}
+
+.tbi .scheduleGrid > div {
+    padding: 10px 8px;
+}
+
+.tbi .feed li {
+    padding: 5px 0;
+}
+
+.tbi .notice {
+    margin: 8px 0;
+}
+
+.tbi .exit {
+    display: block !important;
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    opacity: .8;
+    z-index: 50;
+}
+
+/* =========================================
+   VERSION TABLETTE ET TÉLÉPHONE
+   ========================================= */
+
+@media (max-width: 1000px) {
+    .stationgrid,
+    .scheduleGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    header {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 760px) {
 
     body {
         overflow-x: hidden;
@@ -117,19 +1016,30 @@
         gap: 10px;
     }
 
-    header .brand,
-    header .actions {
+    header .brand {
         width: 100%;
+        justify-content: center;
+        gap: 12px;
+        font-size: 16px;
+    }
+
+    .school-logo {
+        width: 125px;
+        height: auto;
+    }
+
+    .brand small {
+        font-size: 9px;
     }
 
     header .actions {
+        width: 100%;
         display: grid;
-        grid-template-columns:
-            repeat(2,minmax(0,1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     #juryBtn {
-        grid-column: 1/-1;
+        grid-column: 1 / -1;
     }
 
     .wrap,
@@ -137,44 +1047,140 @@
         padding: 12px;
     }
 
-    .jurygrid,
-    .grid {
-        grid-template-columns: minmax(0,1fr);
+    .hero,
+    .tbi .hero {
+        padding: 24px 18px;
+        border-radius: 17px;
+        text-align: center;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    .hero h1 {
+        font-size: 34px;
+        letter-spacing: -1px;
+    }
+
+    .hero .eyebrow {
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
+
+    .clock {
+        width: 100%;
+        min-width: 0;
+        text-align: center;
+    }
+
+    .clock strong {
+        font-size: 68px;
+    }
+
+    .clock div {
+        font-size: 10px;
+    }
+
+    .grid,
+    .jurygrid {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .card {
-        padding: 14px;
-        min-width: 0;
+        padding: 15px;
+        border-radius: 15px;
+    }
+
+    .sectionhead h2 {
+        font-size: 19px;
+    }
+
+    .sectionhead {
+        margin: 18px 0 10px;
+    }
+
+    .rank {
+        gap: 10px;
+    }
+
+    .rank h3 {
+        font-size: 23px;
+    }
+
+    .medal {
+        width: 39px;
+        height: 39px;
+        font-size: 19px;
+    }
+
+    .score,
+    .tbi .score {
+        font-size: 32px;
+    }
+
+    .metrics {
+        gap: 6px;
+    }
+
+    .metric {
+        padding: 10px;
+        border-radius: 10px;
+    }
+
+    .metric b {
+        font-size: 22px;
+    }
+
+    .metric span {
+        font-size: 10px;
+    }
+
+    .stationgrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .stationbox {
+        padding: 10px;
+        font-size: 11px;
+    }
+
+    .stationbox b {
+        font-size: 23px;
+    }
+
+    .scheduleGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .scheduleGrid strong {
+        font-size: 18px;
     }
 
     .tabs {
         display: grid;
-        grid-template-columns:
-            repeat(3,minmax(0,1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 5px;
     }
 
     .tabs button {
         padding: 10px 5px;
-        font-size: 13px;
+        font-size: 12px;
     }
 
     button {
         min-height: 48px;
-        touch-action: manipulation;
         white-space: normal;
     }
 
     input,
-    select {
+    select,
+    textarea {
         font-size: 16px;
-        min-width: 0;
-        max-width: 100%;
     }
 
     .camera {
-        aspect-ratio: 4/3;
-        max-height: 310px;
+        aspect-ratio: 4 / 3;
+        max-height: 330px;
     }
 
     .camera .target {
@@ -186,35 +1192,121 @@
         grid-template-columns: 1fr 1fr;
     }
 
-    .scheduleGrid {
-        grid-template-columns:
-            repeat(2,minmax(0,1fr));
+    .teamScan strong {
+        font-size: 28px;
     }
 
-    .sectionhead {
-        flex-wrap: wrap;
+    #resultButtons button {
+        min-height: 58px;
+        font-size: 17px;
     }
 
-    .modal {
-        overflow: auto;
-        align-items: start;
-        padding: 16px;
+    #juryAdmin .actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .modal .card {
-        margin: auto;
-        max-width: 100%;
+    #juryAdmin .actions button {
+        padding: 10px 5px;
+        font-size: 13px;
     }
 
     .feed li {
         flex-wrap: wrap;
+        font-size: 13px;
     }
 
-    .score {
-        font-size: 30px;
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .school-logo {
-        width: 125px;
+    .qr {
+        padding: 12px;
+    }
+
+    .modal {
+        padding: 16px;
+        align-items: start;
+    }
+
+    .modal .card {
+        margin: auto;
+        padding: 22px;
+    }
+
+    .tbi .rank h3 {
+        font-size: 24px;
+    }
+}
+
+/* =========================================
+   IMPRESSION DES QR CODES
+   ========================================= */
+
+@media print {
+    body {
+        background: white;
+    }
+
+    header,
+    .tabs,
+    .noprint,
+    .exit,
+    .modal,
+    #logout,
+    #public,
+    #juryScan,
+    #juryAdmin,
+    #jury > .sectionhead {
+        display: none !important;
+    }
+
+    .wrap {
+        padding: 0;
+    }
+
+    #jury,
+    #juryCards {
+        display: block !important;
+    }
+
+    .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .qr {
+        border: 1px dashed #777;
+        box-shadow: none;
+        padding: 12px;
+        color: black;
+        break-inside: avoid;
+    }
+
+    .qr svg {
+        max-width: 145px;
+    }
+
+    .qr strong {
+        color: black;
+        font-size: 18px;
+    }
+
+    @page {
+        size: A4 portrait;
+        margin: 10mm;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
     }
 }
