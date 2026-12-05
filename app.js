@@ -98,6 +98,7 @@ let auth = null,
     frames = 0;
 
 let loginTab = 'Scan';
+let scoreBaseline=false, celebrationQueue=[], celebrationRunning=false;
 let lastRound = -1;
 
 const view = new URLSearchParams(
@@ -182,10 +183,16 @@ function normalize(raw) {
 }
 
 function receive(raw) {
-    legacy = !!raw && raw.format !== FORMAT;
-    initialized = raw?.format === FORMAT;
-    state = normalize(raw);
+    const old=state.matches, next=normalize(raw);
+    const fresh=scoreBaseline&&initialized&&raw?.format===FORMAT
+        ? Object.entries(next.matches).filter(([id,m])=>!old[id]||old[id].winner!==m.winner)
+        : [];
+    legacy=!!raw&&raw.format!==FORMAT;
+    initialized=raw?.format===FORMAT;
+    state=next;scoreBaseline=initialized;
     render();
+    if(!initialized||!Object.keys(next.matches).length)celebrationQueue=[];
+    if(!$('public').hidden)fresh.sort((x,y)=>x[1].at-y[1].at).forEach(([id,m])=>enqueueCelebration(id,m));
 }
 
 function statusText() {
@@ -237,10 +244,14 @@ async function save(change,init=false) {
     controls();
 
     let reason = '';
+    const cached=initialized?state:null;
+    let first=true;
 
     try {
         const result = await ref.transaction(raw => {
             reason = '';
+            if(first&&!raw&&!init&&cached)raw=cached;
+            first=false;
 
             if (init) {
                 if (raw?.format === FORMAT) {
@@ -266,7 +277,7 @@ async function save(change,init=false) {
 
         },undefined,false);
 
-        receive(result.snapshot.val());
+        if(result.committed||result.snapshot.exists())receive(result.snapshot.val());
 
         if (!result.committed) {
             feedback(
@@ -304,9 +315,9 @@ $('juryScan').innerHTML =
     '<div class="card stack juryExpressCard">'+
     '<div><div class="eyebrow" style="color:var(--blue)">PORTAIL JURY</div><h2>1. Choisissez votre station</h2><p class="muted">Les équipes sont affichées automatiquement. Aucun scan obligatoire.</p></div>'+
     '<label>Station du jury<select id="station">'+STATIONS.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select></label>'+
-    '<div class="juryRotation"><label>Rotation<select id="juryRound">'+ROUNDS.map((_,i)=>'<option value="'+i+'">Rotation '+(i+1)+'/6</option>').join('')+'</select></label>'+
-    '<label class="checkboxline"><input type="checkbox" id="followRound" checked> Suivre le direct</label></div>'+
-    '<button type="button" class="secondary" id="previousPending" hidden>Duel précédent à saisir</button>'+
+    '<div class="juryRotation"><label>Rencontre à enregistrer<select id="juryRound"></select></label>'+
+    '<label class="checkboxline"><input type="checkbox" id="followRound"> Suivre le chrono</label></div>'+
+    '<p class="muted" id="juryProgress"></p><button type="button" class="secondary" id="previousPending" hidden>Autre duel</button><button type="button" class="secondary" id="jurySetup" hidden>Initialiser dans Administration</button>'+
     '<div id="matchTeams" class="matchTeams"></div>'+
     '<section id="resultPanel" class="stack"><h2>2. Qui a gagné ?</h2><p id="missionInfo" class="muted" role="status"></p>'+
     '<div id="resultButtons" class="stack"></div><p class="muted scoreLegend">Victoire : 100 pts · Égalité : 50 pts chacun · Défaite : 25 pts</p></section>'+
@@ -329,8 +340,9 @@ $('previousPending').onclick=()=>{
     $('followRound').checked=false;
     $('juryRound').value=String(m.r);
     clearScans();
-    feedback('Duel précédent sélectionné. Choisissez son résultat.');
+    feedback('Duel sélectionné. Choisissez son résultat.');
 };
+$('jurySetup').onclick=()=>tab('Admin');
 
 $('totalTeams').textContent = '8';
 
@@ -381,19 +393,35 @@ function clearScans() {
 function teamName(t) {
     return label(t.slice(0,2))+' — Équipe '+Number(t.slice(3));
 }
-function previousMatch() {
-    return plan.find(m=>m.s===Number($('station').value)&&m.r<round()&&
-        !state.matches[m.id]&&m.r!==Number($('juryRound').value));
+function stationMatches(){
+    return plan.filter(m=>m.s===Number($('station').value));
 }
-function resultIssue(s,m) {
-    if(!m)return 'Aucun duel à cette station pendant cette rotation.';
+function previousMatch(){
+    return stationMatches().find(m=>!state.matches[m.id]&&String(m.r)!==$('juryRound').value);
+}
+function refreshMatchOptions(preferPending=false){
+    const sel=$('juryRound'),before=sel.value,ms=stationMatches();
+    const key=ms.map(m=>m.id+':'+(state.matches[m.id]?'1':'0')).join('|');
+    if(sel.dataset.optionsKey!==key){
+        sel.dataset.optionsKey=key;
+        sel.innerHTML=ms.map(m=>'<option value="'+m.r+'">R'+(m.r+1)+' · '+m.teams.map(short).join(' contre ')+(state.matches[m.id]?' ✓':'')+'</option>').join('');
+    }
+    let chosen=ms.find(m=>String(m.r)===before);
+    if($('followRound').checked)chosen=ms.find(m=>m.r===round()&&!state.matches[m.id])||chosen;
+    if(preferPending&&(!chosen||state.matches[chosen.id]))chosen=ms.find(m=>!state.matches[m.id])||chosen;
+    chosen=chosen||ms.find(m=>!state.matches[m.id])||ms[0];
+    if(chosen)sel.value=String(chosen.r);
+    if(before!==sel.value){selected.clear();lastRaw='';lastSeen=0;}
+    $('juryProgress').textContent=ms.filter(m=>state.matches[m.id]).length+' / '+ms.length+' duels enregistrés à cette station';
+}
+function resultIssue(s,m){
+    if(!m)return 'Choisissez une rencontre.';
     if(s.matches[m.id])return 'Ce duel est déjà enregistré.';
-    if(s.phase==='ready')return 'L’administrateur doit démarrer la compétition.';
     if(s.phase==='finished')return 'La compétition est clôturée.';
-    if(!['running','paused'].includes(s.phase))return 'Compétition indisponible.';
-    if(m.r>round(s))return 'Cette rotation n’a pas encore commencé.';
+    if(!['ready','running','paused'].includes(s.phase))return 'Compétition indisponible.';
     return '';
 }
+
 function paintMatch() {
     const m=currentMatch(),done=m&&state.matches[m.id],teamBox=$('matchTeams'),buttons=$('resultButtons');
     const teamKey=(m?.id||'none')+'|'+Array.from(selected).sort().join(',');
@@ -420,8 +448,9 @@ function controls() {
     const message=issue||'Appuyez sur le gagnant ou sur Égalité. Le scan QR est facultatif.';
     if($('missionInfo').textContent!==message)$('missionInfo').textContent=message;
     const previous=previousMatch();
-    $('previousPending').hidden=!initialized||!previous||state.phase==='ready'||state.phase==='finished';
-    if(previous)$('previousPending').textContent='Duel précédent à saisir · Rotation '+(previous.r+1);
+    $('jurySetup').hidden=!jury||initialized;
+    $('previousPending').hidden=!initialized||!previous||state.phase==='finished';
+    if(previous)$('previousPending').textContent='Autre duel : '+previous.teams.map(short).join(' / ')+' · R'+(previous.r+1);
     $('previousPending').disabled=writing;
     ['station','juryRound','followRound','manualBtn','clearTeam','photo'].forEach(id=>$(id).disabled=writing);
     $('initRace').disabled=!canWrite()||initialized;
@@ -482,9 +511,8 @@ function renderClock() {
     if (lastRound !== r) {
         lastRound = r;
 
-        if ($('followRound').checked) {
-            $('juryRound').value = String(r);
-
+        if ($('followRound').checked && !writing) {
+            refreshMatchOptions(false);
             clearScans();
         }
 
@@ -587,7 +615,7 @@ function render() {
     }).sort((a,b) => b.p-a.p);
 
     $('ranks').innerHTML = ranks.map(s => `
-        <div class="card">
+        <div class="card" data-score-class="${s.c}">
             <div class="rank">
 
                 <span class="medal">
@@ -599,7 +627,7 @@ function render() {
                     <p>${s.n}/12 duels</p>
                 </div>
 
-                <div class="score">
+                <div class="score" data-score-value="${s.p}">
                     ${initialized ? s.p : '—'}
                     <small>pts</small>
                 </div>
@@ -674,26 +702,31 @@ function render() {
     sync();
     renderClock();
     renderSchedule();
+    if(!writing)refreshMatchOptions(false);
     paintMatch();
 }
 
 // RECONNAISSANCE IMMÉDIATE DES ÉQUIPES
 
-function selectTeam(raw) {
+function selectTeam(raw){
     if(writing)return;
     let t=String(raw||'').trim().toUpperCase().replace(/^CPFQ:\s*/,'');
     if(/^[A-D][12]$/.test(t))t=expand(t);
     if(!TEAMS.includes(t)){feedback('QR non reconnu. Utilisez un dossard CPF QR QUEST.','err');return;}
-    const m=currentMatch();
-    if(!m||!m.teams.includes(t)){
-        const scheduled=plan.find(x=>x.r===Number($('juryRound').value)&&x.teams.includes(t));
-        feedback(teamName(t)+' : '+(scheduled?'station prévue — '+STATIONS[scheduled.s]:'aucun duel prévu ici')+'. Vérifiez la rotation.','err');return;
+    let m=currentMatch();
+    if(!m||!m.teams.includes(t)||state.matches[m.id]){
+        const candidate=stationMatches().find(x=>!state.matches[x.id]&&x.teams.includes(t));
+        if(!candidate){feedback(teamName(t)+' : aucun duel restant à cette station.','err');return;}
+        $('followRound').checked=false;
+        $('juryRound').value=String(candidate.r);
+        clearScans();m=candidate;
     }
     if(selected.has(t))return;
     selected.add(t);paintMatch();navigator.vibrate?.(50);
-    feedback('✓ '+teamName(t)+' vérifiée. '+(selected.size===2?'Les deux équipes sont vérifiées. Choisissez le résultat.':'Vous pouvez choisir le résultat sans scanner l’autre équipe.'),'ok');
+    feedback('✓ '+teamName(t)+' vérifiée. Vous pouvez choisir le résultat immédiatement.','ok');
     if(selected.size===2){stopCamera();$('optionalScanner').open=false;}
 }
+
 async function submitResult(winner,matchId) {
     if(writing)return false;
     const m=currentMatch();
@@ -717,6 +750,7 @@ async function submitResult(winner,matchId) {
     if(ok){
         clearScans();
         feedback('✓ '+m.teams.map(short).join(' / ')+' · résultat enregistré dans Firebase.','ok');
+        showCelebration(m.id,{winner,at:now()},true);
         navigator.vibrate?.(70);
     }
     return ok;
@@ -1031,6 +1065,8 @@ $('photo').onchange=async()=>{
 
 $('station').onchange=()=>{
     try{localStorage.setItem('cpfQuestJuryStation',$('station').value);}catch(e){}
+    $('juryRound').dataset.optionsKey='';
+    refreshMatchOptions(true);
     clearScans();feedback('Station sélectionnée : '+STATIONS[Number($('station').value)]+'.');
 };
 
@@ -1041,7 +1077,7 @@ $('juryRound').onchange=()=>{
 
 $('followRound').onchange=()=>{
     if ($('followRound').checked) {
-        $('juryRound').value=String(round());
+        refreshMatchOptions(false);
         clearScans();
     }
 };
@@ -1129,6 +1165,7 @@ function showJury(n) {
     $('jury').hidden=false;
 
     tab(n);
+    if(n==='Scan')refreshMatchOptions(true);
     render();
 }
 
@@ -1444,6 +1481,59 @@ function connectCloud() {
     }
 }
 
+
+function enqueueCelebration(id,m){
+    celebrationQueue.push({id,m});
+    if(!celebrationRunning)nextCelebration();
+}
+function nextCelebration(){
+    if(!celebrationQueue.length){celebrationRunning=false;return;}
+    celebrationRunning=true;
+    const {id,m}=celebrationQueue.shift();
+    if(!$('public').hidden && state.matches[id]?.winner===m.winner)showCelebration(id,m,false);
+    setTimeout(nextCelebration,2200);
+}
+function showCelebration(id,m,local=false){
+    const match=byId[id];
+    if(!match)return;
+    const prior=document.getElementById('scoreCelebration');
+    prior?.remove();
+    const box=document.createElement('aside');
+    box.id='scoreCelebration';
+    box.className='scoreCelebration '+(local?'juryCelebration':'publicCelebration');
+    box.setAttribute('role','status');
+    box.setAttribute('aria-live','polite');
+    const title=m.winner==='draw'?'ÉGALITÉ':'VICTOIRE '+teamName(m.winner);
+    box.innerHTML='<div class="celebrateCaption">'+(local?'✓ RÉSULTAT ENREGISTRÉ':'NOUVEAUX POINTS · '+STATIONS[match.s])+'</div><strong class="celebrateTitle">'+title+'</strong><div class="celebrateScores">'+match.teams.map(t=>'<div style="--team-color:'+COLORS[CLASSES.indexOf(t.slice(0,2))]+'"><span>'+short(t)+'</span><b>+'+pts(m,t)+' pts</b></div>').join('')+'</div>';
+    document.body.appendChild(box);
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    if(!local&&!reduced){
+        match.teams.forEach(t=>{
+            const card=document.querySelector('[data-score-class="'+t.slice(0,2)+'"]');
+            if(!card)return;
+            card.classList.add('scorePulse');
+            const score=card.querySelector('.score');
+            if(score){
+                const badge=document.createElement('span');
+                badge.className='gainBadge';
+                badge.textContent='+'+pts(m,t);
+                card.appendChild(badge);
+                setTimeout(()=>badge.remove(),1900);
+            }
+            setTimeout(()=>card.classList.remove('scorePulse'),1800);
+        });
+        for(let i=0;i<22;i++){
+            const piece=document.createElement('i');
+            piece.className='celebrateParticle';
+            piece.style.setProperty('--x',(i*47%101)+'%');
+            piece.style.setProperty('--delay',(i%7)*0.045+'s');
+            piece.style.setProperty('--confetti',COLORS[i%4]);
+            box.appendChild(piece);
+        }
+    }
+    setTimeout(()=>box.remove(),2000);
+}
+
 // LANCEMENT DU SITE
 
 window.addEventListener(
@@ -1455,6 +1545,7 @@ if(view==='tbi') {
     document.body.classList.add('tbi');
 }
 
+refreshMatchOptions(true);
 render();
 connectCloud();
 

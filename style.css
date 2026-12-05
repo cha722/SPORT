@@ -1352,3 +1352,32 @@ input[readonly] {
  #juryAdmin .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
  #juryAdmin .actions button{min-height:48px}
 }
+
+
+/* Jury : choix direct d'un duel et célébrations des points */
+#juryProgress{font-weight:750;color:var(--navy);margin:0}
+#jurySetup{width:100%;background:#fff0bd;color:#074568}
+#previousPending{font-size:14px;min-height:46px}
+.expressJury .juryRotation{grid-template-columns:minmax(0,1fr)}
+.expressJury #juryRound{font-weight:700}
+.expressJury #resultButtons button:disabled{opacity:.55}
+.scoreCelebration{position:fixed;z-index:1000;pointer-events:none;isolation:isolate;overflow:hidden;left:50%;bottom:22px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));padding:18px 22px;border-radius:20px;background:#074568;color:white;text-align:center;box-shadow:0 12px 40px #07456855;border:2px solid #fff;animation:cpfCelebrate 2s both}
+.celebrateCaption{font-size:11px;font-weight:800;letter-spacing:1.4px;color:#bce9ff}
+.celebrateTitle{display:block;font-size:clamp(17px,3vw,27px);margin:6px 0 12px}
+.celebrateScores{display:flex;gap:10px;justify-content:center}
+.celebrateScores>div{flex:1;background:#ffffff18;border-top:4px solid var(--team-color);border-radius:9px;padding:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.celebrateScores span{font-weight:800}
+.celebrateScores b{font-size:22px;color:#ffdf60}
+.publicCelebration{width:min(620px,calc(100% - 24px))}
+.tbi .publicCelebration{width:min(780px,calc(100% - 24px));bottom:26px;padding:20px 28px}
+.tbi .celebrateScores b{font-size:36px}
+#ranks .card{position:relative}
+#ranks .scorePulse{animation:cpfScorePulse 1.8s ease-out}
+.gainBadge{position:absolute;right:18px;top:5px;background:#009459;color:white;border-radius:999px;padding:5px 12px;font-size:20px;font-weight:900;pointer-events:none;animation:cpfGain 1.9s both;z-index:3}
+.celebrateParticle{position:absolute;top:-12px;left:var(--x);width:8px;height:13px;background:var(--confetti);border-radius:2px;opacity:.9;animation:cpfConfetti 1.5s var(--delay) ease-in both;z-index:-1}
+@keyframes cpfCelebrate{0%{opacity:0;transform:translate(-50%,18px) scale(.94)}12%,84%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,8px)}}
+@keyframes cpfScorePulse{0%,100%{box-shadow:0 4px 16px #07456806}20%{box-shadow:0 0 0 4px #00945977,0 8px 20px #00945922}}
+@keyframes cpfGain{0%{opacity:0;transform:translateY(8px)}15%,75%{opacity:1;transform:translateY(-10px)}100%{opacity:0;transform:translateY(-28px)}}
+@keyframes cpfConfetti{from{transform:translateY(-12px) rotate(0)}to{transform:translateY(220px) rotate(310deg);opacity:0}}
+@media(max-width:760px){.scoreCelebration{bottom:12px;padding:12px 14px}.celebrateScores b{font-size:19px}.expressJury #resultButtons button{min-height:62px}}
+@media(prefers-reduced-motion:reduce){.scoreCelebration,.gainBadge,#ranks .scorePulse{animation:none!important}.celebrateParticle{display:none}}
