@@ -1,0 +1,13 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "cpfQuestOfficial": {
+      "state": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password' && newData.exists()",
+        ".validate": "newData.hasChildren(['duration','remaining','phase']) && newData.child('duration').isNumber() && newData.child('duration').val() >= 60 && newData.child('duration').val() <= 10800 && newData.child('remaining').isNumber() && newData.child('remaining').val() >= 0 && newData.child('remaining').val() <= newData.child('duration').val() && (newData.child('phase').val() === 'ready' || newData.child('phase').val() === 'running' || newData.child('phase').val() === 'paused' || newData.child('phase').val() === 'finished')"
+      }
+    }
+  }
+}
