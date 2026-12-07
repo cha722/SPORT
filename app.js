@@ -135,6 +135,7 @@ const blank = () => ({
     scoring:{...DEFAULT_SCORING},mode:'planned',slots:{},absent:{},
     endAt: null,
     phase: 'ready',
+    podium:null,
     matches: {}
 });
 
@@ -237,6 +238,8 @@ function normalize(raw) {
         if(m.custom&&teams.every(t=>validPoint(m.custom[t])))s.matches[id].custom=Object.fromEntries(teams.map(t=>[t,m.custom[t]]));
     }
 
+    const p=raw.podium;
+    if(s.phase==='finished'&&p&&Number.isFinite(p.at)&&p.signature===podiumSignature(s)&&Object.keys(s.matches).length)s.podium={at:p.at,signature:p.signature};
     return s;
 }
 
@@ -251,7 +254,7 @@ function receive(raw) {
     if(oldMode!==state.mode){freeTeams=[];selected.clear();stopCamera();}
     render();
     if(!initialized||!Object.keys(next.matches).length){celebrationQueue=[];document.getElementById('tbiConfetti')?.remove();}
-    if(!$('public').hidden)fresh.sort((x,y)=>x[1].at-y[1].at).forEach(([id,m])=>enqueueCelebration(id,{...m,custom:Object.fromEntries(byId[id].teams.map(t=>[t,pts(m,t)]))}));
+    if(!$('public').hidden&&!state.podium)fresh.sort((x,y)=>x[1].at-y[1].at).forEach(([id,m])=>enqueueCelebration(id,{...m,custom:Object.fromEntries(byId[id].teams.map(t=>[t,pts(m,t)]))}));
 }
 
 function statusText() {
@@ -336,7 +339,7 @@ async function save(change,init=false,scope='admin') {
             reason = change(s) || '';
 
             if (reason) return;
-
+            if(s.podium&&(s.phase!=='finished'||s.podium.signature!==podiumSignature(s)))s.podium=null;
             return s;
 
         },undefined,false);
@@ -754,8 +757,7 @@ function render() {
 
     const top = ranks.filter(s => s.p===ranks[0].p);
 
-    $('winner').hidden =
-        state.phase !== 'finished' || !all.length;
+    $('winner').hidden = true;
 
     $('winner').textContent =
         (
@@ -771,6 +773,7 @@ function render() {
     if(!writing)refreshMatchOptions(false);
     paintMatch();
     renderAdmin();
+    renderPodium();
 }
 
 // RECONNAISSANCE IMMÉDIATE DES ÉQUIPES
@@ -1206,6 +1209,7 @@ $('print').onclick=()=>window.print();
 function exitTbi() {
     document.body.classList.remove('tbi');
     document.getElementById('tbiConfetti')?.remove();
+    renderPodium();
 
     if(document.fullscreenElement) {
         document.exitFullscreen?.().catch(()=>{});
@@ -1244,6 +1248,7 @@ function showJury(n) {
 
     $('public').hidden=true;
     $('jury').hidden=false;
+    renderPodium();
     if(n==='Admin'&&!adminUnlocked){tab('Scan');openAdminPin();return;}
     tab(n);
     if(n==='Scan')refreshMatchOptions(true);
@@ -1288,6 +1293,7 @@ $('tbiBtn').onclick=()=>{
     showPublic();
 
     document.body.classList.add('tbi');
+    renderPodium();
 
     document.documentElement
         .requestFullscreen?.()
@@ -1393,7 +1399,7 @@ $('pauseRace').onclick=()=>save(s=>{
 
 $('finishRace').onclick=()=>{
     const missing=state.mode==='planned'?plannedPending(state).length:0;
-    if(confirm(missing?'Il reste '+missing+' duel(s) non enregistré(s). Clôturer quand même ? Les jurys ne pourront plus saisir de résultats.':'Clôturer la compétition et afficher le résultat final ?')) {
+    if(confirm(missing?'Il reste '+missing+' duel(s) non enregistré(s). Clôturer quand même ? Les jurys ne pourront plus saisir de résultats.':'Clôturer les scores ? Le podium pourra ensuite être lancé.')) {
         return save(s=>{
             s.remaining=0;
             s.endAt=null;
@@ -1578,7 +1584,7 @@ function nextCelebration(){
     if(!celebrationQueue.length){celebrationRunning=false;return;}
     celebrationRunning=true;
     const {id,m}=celebrationQueue.shift();
-    if(!$('public').hidden && state.matches[id]?.winner===m.winner)showCelebration(id,m,false);
+    if(!$('public').hidden && !state.podium && state.matches[id]?.winner===m.winner)showCelebration(id,m,false);
     setTimeout(nextCelebration,document.body.classList.contains('tbi')?3450:2200);
 }
 // Full-screen TBI confetti, isolated from score and timer logic.
@@ -1759,8 +1765,12 @@ function updateAdminControls(){
     $('startRace').textContent=p==='paused'?'▶ Reprendre':'▶ Démarrer · '+fmt(state.duration);
     $('pauseRace').hidden=p!=='running'||!initialized;
     $('finishRace').hidden=!initialized||state.phase==='finished';
-    $('adminNextStep').textContent=!loaded||!connected?'Vérifiez la connexion Firebase avant de modifier les résultats.':!initialized?'Préparez le championnat une seule fois.':state.phase==='finished'?'Le podium est affiché. Vous pouvez exporter les résultats ou corriger un duel avec confirmation.':p==='finished'?'Le chrono est terminé. Vérifiez les résultats avant de clôturer.':p==='ready'?'Démarrez le chrono lorsque les équipes sont prêtes. La saisie des résultats est déjà disponible.':state.mode==='planned'&&plannedPending(state).length===0?'Toutes les rencontres disponibles sont enregistrées : vous pouvez clôturer.':'Suivez les résultats en direct ou saisissez une rencontre manquante.';
+    $('adminNextStep').textContent=!loaded||!connected?'Vérifiez la connexion Firebase avant de modifier les résultats.':!initialized?'Préparez le championnat une seule fois.':state.phase==='finished'?'Les scores sont clôturés. Lancez le podium quand le public est prêt.':p==='finished'?'Le chrono est terminé. Vérifiez les résultats avant de clôturer.':p==='ready'?'Démarrez le chrono lorsque les équipes sont prêtes. La saisie des résultats est déjà disponible.':state.mode==='planned'&&plannedPending(state).length===0?'Toutes les rencontres disponibles sont enregistrées : vous pouvez clôturer.':'Suivez les résultats en direct ou saisissez une rencontre manquante.';
     updateSettingsControls();
+    $('launchPodium').disabled=!ok||!n;
+    $('launchPodium').textContent=state.podium?'Rejouer le podium':'Lancer le podium';
+    $('hidePodium').disabled=!ok||!state.podium;
+    $('podiumAdminStatus').textContent=state.podium?'Podium lancé sur le TBI.':!n?'Enregistrez au moins un résultat.':'Prêt pour la cérémonie finale.';
     ['saveMode','saveSlot','skipSlot','saveAttendance','restoreSlot','quickResult'].forEach(id=>$(id).disabled=!ok);
     if($('adminRoundFilter').value==='live'&&adminRenderedRound!==round()){
         adminRenderedRound=round();
@@ -1983,6 +1993,49 @@ $('quickResult').onclick=async()=>{
     if(await save(s=>recordResult(s,freeMatch(s,station,teams),winner,now()))){$('quickA').value='';$('quickB').value='';updateQuickWinner();adminMessage('✓ Rencontre libre enregistrée.');}
 };
 
+
+function podiumRanks(s){
+ const totals=CLASSES.map((c,i)=>{
+  let points=0,played=0;
+  for(const [id,m] of Object.entries(s.matches)){
+   for(const t of resultMatch(s,id)?.teams||[])if(t.startsWith(c)){points+=pts(m,t,s.scoring);played++;}
+  }
+  return {c,color:COLORS[i],points,played};
+ }).filter(x=>x.played>0).sort((a,b)=>b.points-a.points||a.c.localeCompare(b.c));
+ return totals.map(x=>({...x,rank:1+totals.filter(y=>y.points>x.points).length}));
+}
+function podiumSignature(s){return JSON.stringify(podiumRanks(s).map(x=>[x.c,x.points,x.played,x.rank]));}
+function podiumStage(p,t){const n=t-p.at;return n<2500?0:n<6500?1:n<10500?2:3;}
+
+
+let podiumRenderKey='',podiumSeen='',podiumConfettiKey='';
+function renderPodium(){
+ const el=$('podiumScreen'),p=state.podium;
+ const visible=!!p&&state.phase==='finished'&&!$('public').hidden&&document.body.classList.contains('tbi');
+ el.hidden=!visible;
+ if(!visible){podiumRenderKey='';podiumSeen='';return;}
+ const t=now(),stage=podiumStage(p,t),key=p.at+'|'+p.signature;
+ if(podiumRenderKey===key+'|'+stage)return;
+ const previous=podiumSeen;podiumSeen=key;podiumRenderKey=key+'|'+stage;
+ const ranks=podiumRanks(state),winners=ranks.filter(x=>x.rank===1);
+ document.getElementById('scoreCelebration')?.remove();
+ $('podiumHeadline').textContent=stage===3?(winners.length>1?'Félicitations aux classes gagnantes !':'Félicitations à la '+label(winners[0].c)+' !'):['Le moment tant attendu...','Voici la 3e place !','Voici la 2e place !'][stage];
+ $('podiumSubtitle').textContent=stage===0?'Préparez vos applaudissements':stage<3?'La suite dans quelques secondes...':'Classement final';
+ $('podiumSteps').innerHTML=[2,1,3].map(rank=>{
+  const group=ranks.filter(x=>x.rank===rank),shown=stage>=4-rank;
+  return '<article class="podiumPlace place'+rank+' '+(shown?'revealed':'waiting')+'"><div class="podiumStars">'+('★ '.repeat(4-rank))+'</div><div class="podiumIdentity">'+(shown?(group.length?group.map(x=>'<div><strong>'+label(x.c)+'</strong><span>'+x.points+' pts</span></div>').join(''):'<span>Non attribuée</span>'):'<strong class="podiumMystery">?</strong>')+'</div><div class="podiumBlock"><b>'+rank+'</b><span>'+(rank===1?'1re':' '+rank+'e')+' place'+(shown&&group.length>1?' - ex æquo':'')+'</span></div></article>';
+ }).join('');
+ $('podiumFourth').textContent=stage===3?ranks.filter(x=>x.rank>3).map(x=>label(x.c)+' - '+x.points+' pts').join(' · '):'';
+ if(stage===3&&podiumConfettiKey!==key&&(previous===key||t-p.at<14000)){podiumConfettiKey=key;launchTbiConfetti();}
+}
+$('launchPodium').onclick=async()=>{
+ if(!adminUnlocked||!initialized||!Object.keys(state.matches).length)return;
+ const pending=state.mode==='planned'?plannedPending(state).length:0;
+ if(state.phase!=='finished'&&!confirm('Clôturer les scores et lancer le podium ?'+(pending?' '+pending+' rencontre(s) restent à enregistrer.':'')))return;
+ await save(s=>{if(!Object.keys(s.matches).length)return 'Aucun résultat enregistré.';s.phase='finished';s.remaining=0;s.endAt=null;s.podium={at:now()+700,signature:podiumSignature(s)};});
+};
+$('hidePodium').onclick=()=>save(s=>{s.podium=null;});
+
 // LANCEMENT DU SITE
 
 window.addEventListener(
@@ -2007,9 +2060,7 @@ if(view==='admin'||view==='jury') {
 setInterval(()=>{
     renderClock();
 
-    $('winner').hidden=
-        state.phase!=='finished' ||
-        !Object.keys(state.matches).length;
+    renderPodium();
 
 },250);
 
