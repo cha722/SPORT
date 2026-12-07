@@ -250,7 +250,7 @@ function receive(raw) {
     state=next;scoreBaseline=initialized;rebuildPlan(state);
     if(oldMode!==state.mode){freeTeams=[];selected.clear();stopCamera();}
     render();
-    if(!initialized||!Object.keys(next.matches).length)celebrationQueue=[];
+    if(!initialized||!Object.keys(next.matches).length){celebrationQueue=[];document.getElementById('tbiConfetti')?.remove();}
     if(!$('public').hidden)fresh.sort((x,y)=>x[1].at-y[1].at).forEach(([id,m])=>enqueueCelebration(id,{...m,custom:Object.fromEntries(byId[id].teams.map(t=>[t,pts(m,t)]))}));
 }
 
@@ -1205,6 +1205,7 @@ $('print').onclick=()=>window.print();
 
 function exitTbi() {
     document.body.classList.remove('tbi');
+    document.getElementById('tbiConfetti')?.remove();
 
     if(document.fullscreenElement) {
         document.exitFullscreen?.().catch(()=>{});
@@ -1578,8 +1579,36 @@ function nextCelebration(){
     celebrationRunning=true;
     const {id,m}=celebrationQueue.shift();
     if(!$('public').hidden && state.matches[id]?.winner===m.winner)showCelebration(id,m,false);
-    setTimeout(nextCelebration,2200);
+    setTimeout(nextCelebration,document.body.classList.contains('tbi')?3450:2200);
 }
+// Full-screen TBI confetti, isolated from score and timer logic.
+function launchTbiConfetti(){
+    if(!$('public')||$('public').hidden||!document.body.classList.contains('tbi'))return false;
+    if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return false;
+    document.getElementById('tbiConfetti')?.remove();
+    const layer=document.createElement('div');
+    layer.id='tbiConfetti';
+    layer.setAttribute('aria-hidden','true');
+    const fragment=document.createDocumentFragment();
+    const palette=['#007bb6','#ffcf16','#f15b2b','#009459','#42a5dc'];
+    for(let i=0;i<110;i++){
+        const p=document.createElement('i');
+        p.className='tbiConfettiPiece';
+        p.style.setProperty('--x',(Math.random()*100).toFixed(2)+'vw');
+        p.style.setProperty('--drift',((Math.random()-.5)*26).toFixed(2)+'vw');
+        p.style.setProperty('--delay',(Math.random()*.32).toFixed(2)+'s');
+        p.style.setProperty('--fall',(2.1+Math.random()*.75).toFixed(2)+'s');
+        p.style.setProperty('--spin',((Math.random()-.5)*1500).toFixed(0)+'deg');
+        p.style.setProperty('--size',(7+Math.random()*9).toFixed(1)+'px');
+        p.style.setProperty('--color',palette[i%palette.length]);
+        fragment.appendChild(p);
+    }
+    layer.appendChild(fragment);
+    document.body.appendChild(layer);
+    setTimeout(()=>layer.remove(),3350);
+    return true;
+}
+
 function showCelebration(id,m,local=false){
     const match=byId[id];
     if(!match)return;
@@ -1595,6 +1624,7 @@ function showCelebration(id,m,local=false){
     document.body.appendChild(box);
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     if(!local&&!reduced){
+        if(match.teams.some(t=>pts(m,t)>0))launchTbiConfetti();
         match.teams.forEach(t=>{
             const card=document.querySelector('[data-score-class="'+t.slice(0,2)+'"]');
             if(!card)return;
@@ -1618,7 +1648,7 @@ function showCelebration(id,m,local=false){
             box.appendChild(piece);
         }
     }
-    setTimeout(()=>box.remove(),2000);
+    setTimeout(()=>box.remove(),!local&&document.body.classList.contains('tbi')?3300:2000);
 }
 
 

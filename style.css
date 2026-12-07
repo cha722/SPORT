@@ -1446,3 +1446,13 @@ input[readonly] {
 #freeScanBtn{min-height:55px}
 #pinModal input{text-align:center;font-size:24px;letter-spacing:6px}
 @media(max-width:760px){header .actions{grid-template-columns:repeat(2,minmax(0,1fr))}#juryBtn,#adminBtn{grid-column:auto}.attendanceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.juryExpressCard h2{font-size:19px}}
+
+
+/* Full-screen TBI celebration. Transparent and never intercepts clicks. */
+#tbiConfetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:999;contain:layout paint style}
+.tbiConfettiPiece{position:absolute;top:-24px;left:var(--x);width:var(--size);height:calc(var(--size)*1.5);border-radius:2px;background:var(--color);opacity:0;animation:tbiConfettiFall var(--fall) var(--delay) cubic-bezier(.18,.35,.55,1) both}
+.tbiConfettiPiece:nth-child(3n){border-radius:50%;height:var(--size)}
+@keyframes tbiConfettiFall{0%{opacity:0;transform:translate3d(0,-24px,0) rotate(0deg)}8%{opacity:1}82%{opacity:1}100%{opacity:0;transform:translate3d(var(--drift),calc(100vh + 55px),0) rotate(var(--spin))}}
+.tbi .publicCelebration{animation:cpfCelebrate 3.3s both}
+.tbi #ranks .scorePulse{animation:cpfScorePulse 2.6s ease-out}
+@media(prefers-reduced-motion:reduce){#tbiConfetti{display:none!important}.tbi .publicCelebration,.tbi #ranks .scorePulse{animation:none!important}}
