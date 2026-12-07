@@ -48,8 +48,12 @@ const byId = Object.fromEntries(
     plan.map(m => [m.id,m])
 );
 
-const ROUND_SECONDS = 420;
 const DURATION = 2520;
+const DEFAULT_SCORING={win:100,draw:50,loss:25};
+const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+const validPoint=x=>Number.isInteger(x)&&x>=0&&x<=1000;
+const normalizeScoring=x=>Object.fromEntries(Object.entries(DEFAULT_SCORING).map(([k,v])=>[k,validPoint(x?.[k])?x[k]:v]));
+const normalizeDuration=x=>Number.isFinite(x)?clamp(Math.round(x),60,10800):DURATION;
 const FORMAT = 'duels-v1';
 const EMAIL = 'admin@cpf.edu.lb';
 
@@ -72,6 +76,7 @@ const blank = () => ({
     format: FORMAT,
     duration: DURATION,
     remaining: DURATION,
+    scoring:{...DEFAULT_SCORING},
     endAt: null,
     phase: 'ready',
     matches: {}
@@ -112,7 +117,7 @@ const remaining = (s = state) =>
         ? Math.max(
             0,
             Math.min(
-                DURATION,
+                s.duration,
                 Math.ceil((s.endAt - now()) / 1000)
             )
         )
@@ -129,7 +134,7 @@ const round = (s = state) =>
         Math.max(
             0,
             Math.floor(
-                (DURATION - remaining(s)) / ROUND_SECONDS
+                (s.duration - remaining(s))*6/s.duration
             )
         )
     );
@@ -155,10 +160,9 @@ function normalize(raw) {
         ? raw.phase
         : 'ready';
 
-    s.remaining = Math.max(
-        0,
-        Math.min(DURATION,Number(raw.remaining)||0)
-    );
+    s.duration=normalizeDuration(raw.duration);
+    s.remaining=clamp(Number.isFinite(raw.remaining)?Math.round(raw.remaining):s.duration,0,s.duration);
+    s.scoring=normalizeScoring(raw.scoring);
 
     s.endAt = Number(raw.endAt) || null;
 
@@ -172,10 +176,9 @@ function normalize(raw) {
             ) &&
             Number.isFinite(m.at)
         ) {
-            s.matches[id] = {
-                winner: m.winner,
-                at: m.at
-            };
+            s.matches[id]={winner:m.winner,at:m.at};
+            const teams=byId[id].teams;
+            if(m.custom&&teams.every(t=>validPoint(m.custom[t])))s.matches[id].custom=Object.fromEntries(teams.map(t=>[t,m.custom[t]]));
         }
     }
 
@@ -192,7 +195,7 @@ function receive(raw) {
     state=next;scoreBaseline=initialized;
     render();
     if(!initialized||!Object.keys(next.matches).length)celebrationQueue=[];
-    if(!$('public').hidden)fresh.sort((x,y)=>x[1].at-y[1].at).forEach(([id,m])=>enqueueCelebration(id,m));
+    if(!$('public').hidden)fresh.sort((x,y)=>x[1].at-y[1].at).forEach(([id,m])=>enqueueCelebration(id,{...m,custom:Object.fromEntries(byId[id].teams.map(t=>[t,pts(m,t)]))}));
 }
 
 function statusText() {
@@ -261,7 +264,9 @@ async function save(change,init=false) {
                     return;
                 }
 
-                return blank();
+                const initial=blank();
+                reason=change(initial)||'';
+                return reason?undefined:initial;
             }
 
             if (raw?.format !== FORMAT) {
@@ -326,7 +331,7 @@ $('juryScan').innerHTML =
     '<p class="muted" id="juryProgress"></p><button type="button" class="secondary" id="previousPending" hidden>Autre duel</button><button type="button" class="secondary" id="jurySetup" hidden>Initialiser dans Administration</button>'+
     '<div id="matchTeams" class="matchTeams"></div>'+
     '<section id="resultPanel" class="stack"><h2>2. Qui a gagné ?</h2><p id="missionInfo" class="muted" role="status"></p>'+
-    '<div id="resultButtons" class="stack"></div><p class="muted scoreLegend">Victoire : 100 pts · Égalité : 50 pts chacun · Défaite : 25 pts</p></section>'+
+    '<div id="resultButtons" class="stack"></div><p id="juryScoreLegend" class="muted scoreLegend">Victoire : 100 pts · Égalité : 50 pts chacun · Défaite : 25 pts</p></section>'+
     '<div id="feedback" class="feedback" role="status" aria-live="polite">Choisissez votre station, puis le résultat.</div>'+
     '<details id="optionalScanner" class="optionalScanner"><summary>QR code — vérification facultative</summary><div class="stack scannerContent">'+
     '<p class="muted">Scannez un ou deux dossards pour vérifier les équipes, ou saisissez leur code. Le scan ne bloque pas la saisie des résultats.</p>'+
@@ -359,9 +364,6 @@ if (heroP) {
 }
 
 $('duration').value = 42;
-$('duration').readOnly = true;
-
-// The duration is fixed at 42 minutes (six seven-minute rotations).
 
 const adminNotice = document.createElement('p');
 
@@ -435,7 +437,7 @@ function paintMatch() {
         teamBox.dataset.renderKey=teamKey;
         teamBox.innerHTML=m?m.teams.map(t=>'<div class="teamScan '+(selected.has(t)?'scanned':'')+'" style="--team-color:'+COLORS[CLASSES.indexOf(t.slice(0,2))]+'"><strong>'+short(t)+'</strong><span>'+teamName(t)+'</span>'+(selected.has(t)?'<span>✓ QR vérifié</span>':'')+'</div>').join('<b>VS</b>'):'<p>Station libre pendant cette rotation.</p>';
     }
-    const key=(m?.id||'none')+'|'+(done?.winner||'open');
+    const key=(m?.id||'none')+'|'+matchSignature(done)+'|'+JSON.stringify(state.scoring);
     if(buttons.dataset.renderKey!==key){
         buttons.dataset.renderKey=key;
         if(!m)buttons.innerHTML='';
@@ -451,6 +453,8 @@ function controls() {
     const p=phase(),ok=canWrite()&&initialized,m=currentMatch();
     const issue=writing?'Enregistrement en cours…':!jury?'Connectez-vous au portail jury.':!loaded||!connected?'Connexion Firebase indisponible. Aucun résultat confirmé.':!initialized?'Initialisez le championnat dans Administration.':auth?.currentUser?.email!==EMAIL?'Compte non autorisé.':resultIssue(state,m);
     $('resultButtons').querySelectorAll('[data-winner]').forEach(btn=>{btn.disabled=!ok||!!issue;});
+    const sc=state.scoring,legend='Victoire : '+sc.win+' pts · Égalité : '+sc.draw+' pts chacun · Défaite : '+sc.loss+' pts';
+    if($('juryScoreLegend').textContent!==legend)$('juryScoreLegend').textContent=legend;
     const message=issue||'Appuyez sur le gagnant ou sur Égalité. Le scan QR est facultatif.';
     if($('missionInfo').textContent!==message)$('missionInfo').textContent=message;
     const previous=previousMatch();
@@ -460,10 +464,10 @@ function controls() {
     $('previousPending').disabled=writing;
     ['station','juryRound','followRound','manualBtn','clearTeam','photo'].forEach(id=>$(id).disabled=writing);
     $('initRace').disabled=!canWrite()||initialized;
-    $('startRace').disabled=!ok||!['ready','paused'].includes(p);
+    $('startRace').disabled=!ok||!['ready','paused'].includes(p)||remaining()<=0;
     $('pauseRace').disabled=!ok||p!=='running';
     $('finishRace').disabled=!ok||state.phase==='finished';
-    $('resetTimer').disabled=!ok||Object.keys(state.matches).length>0;
+    $('resetTimer').disabled=!ok;
     $('resetAll').disabled=!ok;
     $('undo').disabled=!ok||!Object.keys(state.matches).length;
     updateAdminControls();
@@ -490,7 +494,7 @@ function renderClock() {
             ready: 'En attente du départ',
 
             running:
-                `Rotation ${r+1}/6 · ${fmt(n-rToEnd(r))}`,
+                `Rotation ${r+1}/6 · ${fmt(Math.max(0,n-rToEnd(r)))}`,
 
             paused: 'En pause',
 
@@ -530,9 +534,7 @@ function renderClock() {
     controls();
 }
 
-function rToEnd(r) {
-    return DURATION - (r+1)*ROUND_SECONDS;
-}
+function rToEnd(r,s=state){return s.duration-Math.ceil(s.duration*(r+1)/6);}
 
 function renderSchedule() {
     const r = round();
@@ -577,12 +579,9 @@ function results() {
         );
 }
 
-function pts(m,t) {
-    return m.winner === 'draw'
-        ? 50
-        : m.winner === t
-            ? 100
-            : 25;
+function pts(m,t,scoring=state.scoring){
+    if(validPoint(m.custom?.[t]))return m.custom[t];
+    return m.winner==='draw'?scoring.draw:m.winner===t?scoring.win:scoring.loss;
 }
 
 function line(m) {
@@ -1283,11 +1282,13 @@ $('initRace').onclick=()=>{
         )
     ) return;
 
-    return save(()=>{},true);
+    const seconds=readDuration();
+    if(seconds===null)return adminMessage('Choisissez une durée de 1 à 180 minutes.');
+    return save(s=>{s.duration=seconds;s.remaining=seconds;},true);
 };
 
 $('startRace').onclick=()=>save(s=>{
-    if(!['ready','paused'].includes(phase(s))) {
+    if(!['ready','paused'].includes(phase(s))||remaining(s)<=0) {
         return 'Départ impossible.';
     }
 
@@ -1317,16 +1318,8 @@ $('finishRace').onclick=()=>{
 };
 
 $('resetTimer').onclick=()=>{
-    if(confirm('Remettre le chrono à 42 minutes ?')) {
-        return save(s=>{
-            if(Object.keys(s.matches).length) {
-                return 'Il existe des résultats : utilise la réinitialisation complète si nécessaire.';
-            }
-
-            s.remaining=DURATION;
-            s.endAt=null;
-            s.phase='ready';
-        });
+    if(confirm('Remettre le chrono à sa durée totale, sans supprimer les résultats ?')) {
+        return save(s=>{if(s.phase==='finished')return 'Rouvrez la compétition avant de régler le chrono.';s.remaining=s.duration;s.endAt=null;s.phase='ready';});
     }
 };
 
@@ -1349,7 +1342,8 @@ $('undo').onclick=()=>{
 $('resetAll').onclick=()=>{
     if(confirm('Effacer tous les résultats du championnat ?')) {
         return save(s=>{
-            Object.assign(s,blank());
+            const duration=s.duration,scoring=s.scoring;
+            Object.assign(s,blank(),{duration,remaining:duration,scoring});
         });
     }
 };
@@ -1547,7 +1541,7 @@ function showCelebration(id,m,local=false){
 // ADMINISTRATION — dashboard and explicit per-duel corrections.
 // State format and database path are unchanged.
 let adminEditId=null,adminEditExpected=null;
-const matchSignature=m=>m?m.winner+'|'+m.at:'none';
+const matchSignature=m=>m?m.winner+'|'+m.at+'|'+JSON.stringify(m.custom||null):'none';
 
 function adminFilteredMatches(){
     const rf=$('adminRoundFilter').value,sf=$('adminStationFilter').value;
@@ -1562,11 +1556,16 @@ function adminEditIssue(s,id,expected,winner){
     if(winner!==null&&winner!=='draw'&&!m.teams.includes(winner))return 'Équipe non autorisée pour cette rencontre.';
     return '';
 }
-function applyAdminEdit(s,id,expected,winner,at){
+function applyAdminEdit(s,id,expected,winner,at,custom=null){
     const error=adminEditIssue(s,id,expected,winner);
     if(error)return error;
     if(winner===null)delete s.matches[id];
-    else s.matches[id]={winner,at};
+    else {
+        const teams=byId[id].teams;
+        if(custom&&!teams.every(t=>validPoint(custom[t])))return 'Points invalides (0 à 1000).';
+        s.matches[id]={winner,at};
+        if(custom)s.matches[id].custom=Object.fromEntries(teams.map(t=>[t,custom[t]]));
+    }
 }
 function openAdminEdit(id){
     const m=byId[id];
@@ -1576,6 +1575,11 @@ function openAdminEdit(id){
     $('adminEditTitle').textContent='R'+(m.r+1)+' · '+STATIONS[m.s]+' · '+m.teams.map(short).join(' / ');
     $('adminWinnerChoice').innerHTML='<option value="">Choisir le résultat</option>'+m.teams.map(t=>'<option value="'+t+'">Victoire de '+teamName(t)+'</option>').join('')+'<option value="draw">Égalité</option>';
     $('adminWinnerChoice').value=existing?.winner||'';
+    $('adminCustomPoints').checked=!!existing?.custom;
+    $('adminPointsLabelA').textContent='Points '+teamName(m.teams[0]);
+    $('adminPointsLabelB').textContent='Points '+teamName(m.teams[1]);
+    $('adminPointsA').value=existing?pts(existing,m.teams[0]):'';
+    $('adminPointsB').value=existing?pts(existing,m.teams[1]):'';
     $('adminEditor').hidden=false;
     updateAdminControls();
     $('adminEditor').scrollIntoView({block:'nearest',behavior:'smooth'});
@@ -1591,11 +1595,13 @@ async function commitAdminEdit(remove=false){
     const issue=adminEditIssue(state,id,expected,winner);
     if(issue){adminMessage(issue);return false;}
     const old=state.matches[id];
+    const custom=!remove&&$('adminCustomPoints').checked?readCustomPoints(m):null;
+    if(!remove&&$('adminCustomPoints').checked&&!custom){adminMessage('Saisissez deux nombres entiers de 0 à 1000.');return false;}
     if(remove||old||state.phase==='finished'){
         const action=remove?'Annuler le résultat':old?'Modifier le résultat':'Ajouter un résultat après clôture';
         if(!confirm(action+' de '+m.teams.map(short).join(' / ')+' ? Le classement sera recalculé.'))return false;
     }
-    const ok=await save(s=>applyAdminEdit(s,id,expected,winner,now()));
+    const ok=await save(s=>applyAdminEdit(s,id,expected,winner,now(),custom));
     if(ok){closeAdminEdit();renderAdmin();adminMessage('✓ '+m.teams.map(short).join(' / ')+' : '+(remove?'résultat annulé.':'résultat enregistré.'));}
     return ok;
 }
@@ -1612,7 +1618,7 @@ function renderAdmin(){
         $('adminStationFilter').value=b.dataset.adminStation;$('adminRoundFilter').value='all';$('adminPendingOnly').checked=false;
         renderAdminMatches();$('adminMatchList').scrollIntoView({block:'nearest',behavior:'smooth'});
     });
-    renderAdminMatches();updateAdminControls();
+    renderAdminMatches();refreshSettings();updateAdminControls();
 }
 function renderAdminMatches(){
     const matches=adminFilteredMatches();
@@ -1633,10 +1639,11 @@ function updateAdminControls(){
     $('initRace').hidden=initialized;
     $('initRace').textContent=legacy?'Préparer (remplacer l’ancienne compétition)':'1. Préparer la compétition';
     $('startRace').hidden=!initialized||!['ready','paused'].includes(p);
-    $('startRace').textContent=p==='paused'?'▶ Reprendre':'▶ Démarrer les 42 minutes';
+    $('startRace').textContent=p==='paused'?'▶ Reprendre':'▶ Démarrer · '+fmt(state.duration);
     $('pauseRace').hidden=p!=='running'||!initialized;
     $('finishRace').hidden=!initialized||state.phase==='finished';
     $('adminNextStep').textContent=!loaded||!connected?'Vérifiez la connexion Firebase avant de modifier les résultats.':!initialized?'Préparez le championnat une seule fois.':state.phase==='finished'?'Le podium est affiché. Vous pouvez exporter les résultats ou corriger un duel avec confirmation.':p==='finished'?'Le chrono est terminé. Vérifiez les '+(24-n)+' rencontres restantes avant de clôturer.':p==='ready'?'Démarrez le chrono lorsque les équipes sont prêtes. La saisie des résultats est déjà disponible.':n===24?'Toutes les rencontres sont enregistrées : vous pouvez clôturer.':'Suivez les résultats en direct ou saisissez une rencontre manquante.';
+    updateSettingsControls();
     if($('adminRoundFilter').value==='live'&&adminRenderedRound!==round()){
         adminRenderedRound=round();
         renderAdminMatches();
@@ -1646,10 +1653,14 @@ function updateAdminControls(){
     if(adminEditId){
         const existing=state.matches[adminEditId],value=$('adminWinnerChoice').value;
         const changed=matchSignature(existing)!==adminEditExpected;
-        $('adminSaveResult').disabled=!ok||changed||!value||value===existing?.winner;
+        const custom=$('adminCustomPoints').checked;
+        $('adminCustomFields').hidden=!custom;
+        const values=custom?readCustomPoints(byId[adminEditId]):null;
+        const same=value===existing?.winner&&JSON.stringify(values||null)===JSON.stringify(existing?.custom||null);
+        $('adminSaveResult').disabled=!ok||changed||!value||same||(custom&&!values);
         $('adminRemoveResult').disabled=!ok||changed||!existing;
         $('adminRemoveResult').hidden=!existing;
-        $('adminEditHint').textContent=changed?'Le résultat a changé sur un autre appareil. Rouvrez le duel.':!value?'Choisissez le gagnant ou Égalité.':value==='draw'?'50 points pour chaque équipe.':'100 points pour le gagnant, 25 points pour l’autre équipe.';
+        $('adminEditHint').textContent=changed?'Le résultat a changé sur un autre appareil. Rouvrez le duel.':!value?'Choisissez le gagnant ou Égalité.':custom?'Les points personnalisés remplacent le barème pour ce duel.':value==='draw'?state.scoring.draw+' points pour chaque équipe.':state.scoring.win+' points pour le gagnant, '+state.scoring.loss+' pour l’autre équipe.';
     }
 }
 $('adminRoundFilter').onchange=()=>{adminRenderedRound=round();renderAdminMatches();};
@@ -1660,6 +1671,137 @@ $('adminEditCancel').onclick=closeAdminEdit;
 $('adminSaveResult').onclick=()=>commitAdminEdit(false);
 $('adminRemoveResult').onclick=()=>commitAdminEdit(true);
 $('adminPrint').onclick=()=>tab('Cards');
+
+
+
+function readNumber(id,min,max){
+    const raw=$ (id).value.trim(),n=Number(raw);
+    return raw!==''&&Number.isInteger(n)&&n>=min&&n<=max?n:null;
+}
+function readDuration(){
+    const n=readNumber('duration',1,180);
+    return n===null?null:n*60;
+}
+function readCustomPoints(m){
+    const x=readNumber('adminPointsA',0,1000),y=readNumber('adminPointsB',0,1000);
+    return x===null||y===null?null:{[m.teams[0]]:x,[m.teams[1]]:y};
+}
+function setRemaining(s,n){
+    if(s.phase==='finished')return 'Rouvrez d’abord la compétition.';
+    s.remaining=clamp(Math.round(n),0,s.duration);
+    if(s.phase==='running'){
+        if(s.remaining===0){s.phase='paused';s.endAt=null;}
+        else s.endAt=now()+s.remaining*1000;
+    }else{
+        s.endAt=null;
+        if(s.remaining!==s.duration)s.phase='paused';
+    }
+    return '';
+}
+function changeDuration(s,n){
+    if(!Number.isInteger(n)||n<60||n>10800)return 'Durée invalide.';
+    if(s.phase==='finished')return 'Rouvrez d’abord la compétition.';
+    const elapsed=s.duration-remaining(s);
+    s.duration=n;
+    return setRemaining(s,s.phase==='ready'?n:Math.max(0,n-elapsed));
+}
+let durationDirty=false,scoreDirty=false,clockDirty=false,settingsKey='';
+function refreshSettings(){
+    const k=JSON.stringify([state.duration,state.scoring]);
+    if(k!==settingsKey){
+        settingsKey=k;
+        if(!durationDirty)$('duration').value=String(state.duration/60);
+        if(!scoreDirty){
+            $('pointsWin').value=String(state.scoring.win);
+            $('pointsDraw').value=String(state.scoring.draw);
+            $('pointsLoss').value=String(state.scoring.loss);
+        }
+    }
+}
+function updateSettingsControls(){
+    const ok=canWrite()&&initialized,open=ok&&state.phase!=='finished';
+    $('applyDuration').disabled=!open;
+    $('applyTime').disabled=!open;
+    $('captureTime').disabled=!initialized;
+    $('jumpRound').disabled=!open;
+    $('applyScoring').disabled=!ok;
+    $('resetTimer').disabled=!open;
+    $('reopenRace').hidden=!initialized||state.phase!=='finished';
+    $('reopenRace').disabled=!ok;
+    $('adminCurrentDuration').textContent='Durée totale : '+fmt(state.duration);
+    document.querySelectorAll('[data-time-delta]').forEach(b=>b.disabled=!open);
+    $('passwordChangeBtn').disabled=!jury||!auth?.currentUser;
+}
+$('duration').oninput=()=>{durationDirty=true;};
+$('applyDuration').onclick=async()=>{
+    const seconds=readDuration();
+    if(seconds===null)return adminMessage('Durée : de 1 à 180 minutes entières.');
+    if(await save(s=>changeDuration(s,seconds))){durationDirty=false;settingsKey='';refreshSettings();}
+};
+$('captureTime').onclick=()=>{
+    const n=remaining();
+    $('remainingMinutes').value=String(Math.floor(n/60));
+    $('remainingSeconds').value=String(n%60);
+    clockDirty=true;
+};
+$('applyTime').onclick=async()=>{
+    const mins=readNumber('remainingMinutes',0,180),secs=readNumber('remainingSeconds',0,59);
+    if(mins===null||secs===null)return adminMessage('Saisissez les minutes et secondes (0 à 59 secondes).');
+    const n=mins*60+secs;
+    if(n>state.duration)return adminMessage('Le temps restant ne peut pas dépasser la durée totale. Modifiez la durée si nécessaire.');
+    if(await save(s=>n>s.duration?'La durée a changé sur un autre appareil.':setRemaining(s,n)))clockDirty=false;
+};
+document.querySelectorAll('[data-time-delta]').forEach(b=>b.onclick=()=>{
+    const delta=Number(b.dataset.timeDelta);
+    return save(s=>setRemaining(s,remaining(s)+delta));
+});
+$('jumpRound').onclick=()=>{
+    const r=Number($('jumpRoundChoice').value);
+    if(!Number.isInteger(r)||r<0||r>5)return;
+    return save(s=>setRemaining(s,s.duration-Math.ceil(s.duration*r/6)));
+};
+$('reopenRace').onclick=()=>{
+    if(!confirm('Rouvrir la compétition sans effacer les résultats ?'))return;
+    return save(s=>{if(s.phase!=='finished')return 'La compétition est déjà ouverte.';s.phase='paused';s.endAt=null;});
+};
+['pointsWin','pointsDraw','pointsLoss'].forEach(id=>$(id).oninput=()=>{scoreDirty=true;});
+$('applyScoring').onclick=async()=>{
+    const win=readNumber('pointsWin',0,1000),draw=readNumber('pointsDraw',0,1000),loss=readNumber('pointsLoss',0,1000);
+    if([win,draw,loss].some(x=>x===null))return adminMessage('Chaque valeur doit être un entier de 0 à 1000.');
+    if(win<draw||draw<loss)return adminMessage('Le barème doit respecter victoire ≥ égalité ≥ défaite.');
+    if(Object.keys(state.matches).length&&!confirm('Appliquer ce barème à tous les duels, sauf ceux avec des points personnalisés ?'))return;
+    if(await save(s=>{s.scoring={win,draw,loss};})){scoreDirty=false;settingsKey='';refreshSettings();}
+};
+$('adminCustomPoints').onchange=()=>{
+    if($('adminCustomPoints').checked&&adminEditId){
+        const m=byId[adminEditId],w=$('adminWinnerChoice').value;
+        if(w){
+            $('adminPointsA').value=String(pts({winner:w},m.teams[0]));
+            $('adminPointsB').value=String(pts({winner:w},m.teams[1]));
+        }
+    }
+    updateAdminControls();
+};
+['adminPointsA','adminPointsB'].forEach(id=>$(id).oninput=updateAdminControls);
+$('passwordChangeForm').onsubmit=async e=>{
+    e.preventDefault();
+    const user=auth?.currentUser;
+    const old=$('oldCode').value,newCode=$('newCode').value,repeat=$('repeatCode').value;
+    const info=$('passwordChangeInfo');
+    if(!jury||!user){info.textContent='Connectez-vous d’abord.';return;}
+    if(newCode.length<6||newCode!==repeat){info.textContent='Le nouveau code doit comporter au moins 6 caractères et être confirmé.';return;}
+    $('passwordChangeBtn').disabled=true;
+    info.textContent='Vérification du compte Firebase…';
+    try{
+        const credential=window.firebase.auth.EmailAuthProvider.credential(user.email,old);
+        await user.reauthenticateWithCredential(credential);
+        await user.updatePassword(newCode);
+        info.textContent='✓ Code du compte partagé modifié. Utilisez désormais ce code sur les appareils jury et admin.';
+        $('passwordChangeForm').reset();
+    }catch(err){
+        info.textContent='Changement refusé par Firebase : '+(err.code||err.message);
+    }finally{$('passwordChangeBtn').disabled=false;$('oldCode').value='';$('newCode').value='';$('repeatCode').value='';}
+};
 
 
 // LANCEMENT DU SITE

@@ -1421,3 +1421,15 @@ input[readonly] {
 #adminFeedback{margin:0;overflow-wrap:anywhere}
 @media(max-width:900px){.adminStationGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.adminFilters{grid-template-columns:1fr 1fr}.adminFilters .checkboxline{grid-column:1/-1;min-height:26px}}
 @media(max-width:620px){.adminDashboard{gap:12px}.adminHero{padding:16px}.adminHeroHead{flex-wrap:wrap;gap:6px}.adminSummary{gap:8px}.adminTimer,.adminCount{padding:10px}.adminTimer>span,.adminCount>span,.adminCount>small{font-size:11px}#adminClock{font-size:39px}#adminCount{font-size:33px}.adminPrimaryActions{display:grid;grid-template-columns:minmax(0,1fr)}.adminShortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.adminStationGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.adminMatchList{grid-template-columns:minmax(0,1fr)}.adminSectionTitle h2{font-size:19px}.adminMatchRow{padding:10px}.adminMatchRow strong{font-size:16px}.adminEditor{padding:12px}.adminEditActions{display:grid;grid-template-columns:minmax(0,1fr)}}
+
+
+/* Réglages faciles sur téléphone et ordinateur */
+.adminSettingGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px}
+.adminSettingGrid button{min-height:46px}
+.adminTimeButtons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.adminTimeButtons button{padding:12px 5px;min-height:48px;font-variant-numeric:tabular-nums}
+.adminScoreSettings{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}
+.adminDetails #applyScoring{margin-top:10px}
+.adminDetails form{margin-top:12px}
+#adminCustomFields[hidden]{display:none!important}
+@media(max-width:480px){.adminSettingGrid{gap:7px}.adminSettingGrid button{font-size:13px;padding:10px 5px}.adminTimeButtons{gap:5px}.adminTimeButtons button{font-size:14px}.adminScoreSettings{grid-template-columns:1fr}.adminSettingGrid input{font-size:16px}}
