@@ -35,7 +35,7 @@ const expand = t => '4' + t[0] + '-0' + t[1];
 const short = t => t[1] + t[4];
 const label = c => '4e ' + c[1];
 
-const plan = ROUNDS.flatMap((row,r) =>
+const defaultPlan = ROUNDS.flatMap((row,r) =>
     row.flatMap((p,s) => p ? [{
         id: `${r}-${s}`,
         r,
@@ -44,9 +44,65 @@ const plan = ROUNDS.flatMap((row,r) =>
     }] : [])
 );
 
-const byId = Object.fromEntries(
-    plan.map(m => [m.id,m])
-);
+const defaultById=Object.fromEntries(defaultPlan.map(m=>[m.id,m]));
+const slotIds=Array.from({length:36},(_,i)=>Math.floor(i/6)+'-'+i%6);
+const modes={planned:'Planning modifiable',flex:'Choix libre ou QR',scan:'QR codes uniquement'};
+let plan=[...defaultPlan],byId={...defaultById};
+const validPair=ts=>Array.isArray(ts)&&ts.length===2&&ts.every(t=>TEAMS.includes(t))&&ts[0].slice(0,2)!==ts[1].slice(0,2);
+const samePair=(x,y)=>validPair(x)&&validPair(y)&&x.every(t=>y.includes(t));
+function normalizeSlots(raw){
+    const out={};
+    for(const id of slotIds){
+        const x=raw?.[id];
+        if(x?.skip===true)out[id]={skip:true};
+        else if(validPair(x?.teams))out[id]={teams:[...x.teams]};
+    }
+    return out;
+}
+function plannedSlot(s,id){
+    if(!slotIds.includes(id))return null;
+    const x=s.slots?.[id];
+    if(x?.skip)return null;
+    if(validPair(x?.teams)){const [r,station]=id.split('-').map(Number);return {id,r,s:station,teams:[...x.teams]};}
+    return defaultById[id]||null;
+}
+function resultMatch(s,id){
+    const m=s.matches?.[id];
+    if(m&&validPair(m.teams)&&Number.isInteger(m.station)&&m.station>=0&&m.station<6&&Number.isInteger(m.rotation)&&m.rotation>=0&&m.rotation<6)return {id,r:m.rotation,s:m.station,teams:[...m.teams]};
+    return plannedSlot(s,id);
+}
+function activeTeam(s,t){return !s.absent?.[t];}
+function recordedAt(s,t,station,ignore=''){
+    return Object.keys(s.matches||{}).some(id=>{const m=resultMatch(s,id);return id!==ignore&&m?.s===station&&m.teams.includes(t);});
+}
+function activePlan(s){return slotIds.map(id=>plannedSlot(s,id)).filter(Boolean);}
+function availableSlot(s,m){return !!m&&!s.matches[m.id]&&m.teams.every(t=>activeTeam(s,t)&&!recordedAt(s,t,m.s));}
+function plannedPending(s){return activePlan(s).filter(m=>availableSlot(s,m));}
+function rebuildPlan(s){
+    const played=Object.keys(s.matches).map(id=>resultMatch(s,id)).filter(Boolean);
+    plan=[...played,...activePlan(s).filter(m=>!s.matches[m.id])].sort((a,b)=>a.r-b.r||a.s-b.s||a.id.localeCompare(b.id));
+    byId=Object.fromEntries(plan.map(m=>[m.id,m]));
+}
+function expectedTotal(s){return Object.keys(s.matches).length+plannedPending(s).length;}
+function freeMatch(s,station,teams){
+    if(!validPair(teams)||!Number.isInteger(station)||station<0||station>5)return null;
+    const ts=[...teams].sort();
+    return activePlan(s).find(m=>m.s===station&&samePair(m.teams,ts)&&!s.matches[m.id])||{id:'f-'+station+'-'+ts.join('-'),r:round(s),s:station,teams:ts};
+}
+function freeIssue(s,m){
+    if(!m||!validPair(m.teams))return 'Identifiez deux équipes de classes différentes.';
+    if(s.phase==='finished')return 'La compétition est clôturée.';
+    if(s.matches[m.id])return 'Ce duel est déjà enregistré.';
+    if(m.teams.some(t=>!activeTeam(s,t)))return 'Une équipe est déclarée absente.';
+    if(m.teams.some(t=>recordedAt(s,t,m.s)))return 'Une équipe a déjà marqué à cette station. Demandez une correction à l’administration.';
+    return '';
+}
+function recordResult(s,m,winner,at){
+    if(!m||!(winner==='draw'||m.teams.includes(winner)))return 'Résultat invalide.';
+    const error=freeIssue(s,m);if(error)return error;
+    s.matches[m.id]={winner,at,teams:[...m.teams],station:m.s,rotation:m.r};
+    return '';
+}
 
 const DURATION = 2520;
 const DEFAULT_SCORING={win:100,draw:50,loss:25};
@@ -76,7 +132,7 @@ const blank = () => ({
     format: FORMAT,
     duration: DURATION,
     remaining: DURATION,
-    scoring:{...DEFAULT_SCORING},
+    scoring:{...DEFAULT_SCORING},mode:'planned',slots:{},absent:{},
     endAt: null,
     phase: 'ready',
     matches: {}
@@ -103,6 +159,7 @@ let auth = null,
     frames = 0;
 
 let loginTab = 'Scan';
+let adminUnlocked=false,freeTeams=[];
 let scoreBaseline=false, celebrationQueue=[], celebrationRunning=false;
 let lastRound = -1;
 
@@ -163,36 +220,35 @@ function normalize(raw) {
     s.duration=normalizeDuration(raw.duration);
     s.remaining=clamp(Number.isFinite(raw.remaining)?Math.round(raw.remaining):s.duration,0,s.duration);
     s.scoring=normalizeScoring(raw.scoring);
+    s.mode=Object.hasOwn(modes,raw.mode)?raw.mode:'planned';s.slots=normalizeSlots(raw.slots);
+    s.absent=Object.fromEntries(TEAMS.filter(t=>raw.absent?.[t]===true).map(t=>[t,true]));
 
     s.endAt = Number(raw.endAt) || null;
 
-    for (const [id,m] of Object.entries(raw.matches||{})) {
-        if (
-            byId[id] &&
-            m &&
-            (
-                m.winner === 'draw' ||
-                byId[id].teams.includes(m.winner)
-            ) &&
-            Number.isFinite(m.at)
-        ) {
-            s.matches[id]={winner:m.winner,at:m.at};
-            const teams=byId[id].teams;
-            if(m.custom&&teams.every(t=>validPoint(m.custom[t])))s.matches[id].custom=Object.fromEntries(teams.map(t=>[t,m.custom[t]]));
-        }
+    for(const [id,m] of Object.entries(raw.matches||{})){
+        if(!m||!Number.isFinite(m.at))continue;
+        const base=defaultById[id]||plannedSlot(s,id);
+        const explicit=validPair(m.teams)&&Number.isInteger(m.station)&&m.station>=0&&m.station<6&&Number.isInteger(m.rotation)&&m.rotation>=0&&m.rotation<6;
+        if(!explicit&&!base)continue;
+        const teams=explicit?[...m.teams]:[...base.teams],station=explicit?m.station:base.s,rotation=explicit?m.rotation:base.r;
+        const validId=slotIds.includes(id)?id===rotation+'-'+station:id==='f-'+station+'-'+[...teams].sort().join('-');
+        if(!validId||!(m.winner==='draw'||teams.includes(m.winner)))continue;
+        s.matches[id]={winner:m.winner,at:m.at,teams,station,rotation};
+        if(m.custom&&teams.every(t=>validPoint(m.custom[t])))s.matches[id].custom=Object.fromEntries(teams.map(t=>[t,m.custom[t]]));
     }
 
     return s;
 }
 
 function receive(raw) {
-    const old=state.matches, next=normalize(raw);
+    const old=state.matches,oldMode=state.mode,next=normalize(raw);
     const fresh=scoreBaseline&&initialized&&raw?.format===FORMAT
         ? Object.entries(next.matches).filter(([id,m])=>!old[id])
         : [];
     legacy=!!raw&&raw.format!==FORMAT;
     initialized=raw?.format===FORMAT;
-    state=next;scoreBaseline=initialized;
+    state=next;scoreBaseline=initialized;rebuildPlan(state);
+    if(oldMode!==state.mode){freeTeams=[];selected.clear();stopCamera();}
     render();
     if(!initialized||!Object.keys(next.matches).length)celebrationQueue=[];
     if(!$('public').hidden)fresh.sort((x,y)=>x[1].at-y[1].at).forEach(([id,m])=>enqueueCelebration(id,{...m,custom:Object.fromEntries(byId[id].teams.map(t=>[t,pts(m,t)]))}));
@@ -201,14 +257,14 @@ function receive(raw) {
 function statusText() {
     return problem || (
         !connected
-            ? 'Hors ligne — aucune écriture'
+            ? 'Hors ligne - aucune écriture'
             : !loaded
                 ? 'Chargement Firebase…'
                 : legacy
-                    ? 'Ancienne compétition — initialisation requise'
+                    ? 'Ancienne compétition - initialisation requise'
                     : initialized
                         ? '● Firebase connecté'
-                        : 'Connecté — initialise la compétition'
+                        : 'Connecté - initialise la compétition'
     );
 }
 
@@ -234,7 +290,8 @@ function adminMessage(text) {
 
 // ENREGISTREMENT FIREBASE
 
-async function save(change,init=false) {
+async function save(change,init=false,scope='admin') {
+    if(scope==='admin'&&!adminUnlocked){adminMessage('Déverrouillez l’administration.');return false;}
     if (!canWrite() || (!initialized && !init)) {
         const m = 'Connexion ou initialisation requise. Aucun résultat enregistré.';
 
@@ -324,20 +381,21 @@ async function save(change,init=false) {
 $('juryScan').classList.add('expressJury');
 $('juryScan').innerHTML =
     '<div class="card stack juryExpressCard">'+
-    '<div><div class="eyebrow" style="color:var(--blue)">PORTAIL JURY</div><h2>1. Choisissez votre station</h2><p class="muted">Les équipes sont affichées automatiquement. Aucun scan obligatoire.</p></div>'+
+    '<div><div class="eyebrow" style="color:var(--blue)">PORTAIL JURY</div><h2>1. Choisissez votre station</h2><p id="juryModeText" class="muted"></p></div>'+
     '<label>Station du jury<select id="station">'+STATIONS.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select></label>'+
-    '<div class="juryRotation"><label>Rencontre à enregistrer<select id="juryRound"></select></label>'+
+    '<div class="juryRotation" id="plannedControls"><label>Rencontre à enregistrer<select id="juryRound"></select></label>'+
     '<label class="checkboxline"><input type="checkbox" id="followRound"> Suivre le chrono</label></div>'+
+    '<div id="freeControls" class="stack" hidden><h2>2. Identifiez les équipes</h2><div id="freeManual" class="adminSettingGrid"><label>Équipe 1<select id="freeA"></select></label><label>Équipe 2<select id="freeB"></select></label></div><button id="freeScanBtn">Scanner les deux QR codes</button><button id="freeClear" class="secondary">Nouvelle rencontre / effacer</button></div>'+
     '<p class="muted" id="juryProgress"></p><button type="button" class="secondary" id="previousPending" hidden>Autre duel</button><button type="button" class="secondary" id="jurySetup" hidden>Initialiser dans Administration</button>'+
     '<div id="matchTeams" class="matchTeams"></div>'+
-    '<section id="resultPanel" class="stack"><h2>2. Qui a gagné ?</h2><p id="missionInfo" class="muted" role="status"></p>'+
+    '<section id="resultPanel" class="stack"><h2>Qui a gagné ?</h2><p id="missionInfo" class="muted" role="status"></p>'+
     '<div id="resultButtons" class="stack"></div><p id="juryScoreLegend" class="muted scoreLegend">Victoire : 100 pts · Égalité : 50 pts chacun · Défaite : 25 pts</p></section>'+
     '<div id="feedback" class="feedback" role="status" aria-live="polite">Choisissez votre station, puis le résultat.</div>'+
-    '<details id="optionalScanner" class="optionalScanner"><summary>QR code — vérification facultative</summary><div class="stack scannerContent">'+
-    '<p class="muted">Scannez un ou deux dossards pour vérifier les équipes, ou saisissez leur code. Le scan ne bloque pas la saisie des résultats.</p>'+
+    '<details id="optionalScanner" class="optionalScanner"><summary id="scanSummary">Scanner un QR code</summary><div class="stack scannerContent">'+
+    '<p id="scanHelp" class="muted">Scannez un dossard à la fois.</p>'+
     '<div class="camera"><p id="cameraHint">Activez la caméra puis présentez le dossard.</p><video id="video" hidden muted playsinline></video><div class="target" id="target" hidden></div></div>'+
     '<div class="actions"><button id="startCamera">Activer la caméra</button><button class="secondary" id="stopCamera" disabled>Arrêter</button></div>'+
-    '<label>Code manuel<div class="manualrow"><input id="manual" placeholder="4C-01" autocomplete="off" autocapitalize="characters"><button id="manualBtn">OK</button></div></label>'+
+    '<label id="manualFallback">Code manuel<div class="manualrow"><input id="manual" placeholder="4C-01" autocomplete="off" autocapitalize="characters"><button id="manualBtn">OK</button></div></label>'+
     '<label>Scanner une photo<input id="photo" type="file" accept="image/*"></label><button id="clearTeam" class="ghost">Effacer les vérifications QR</button></div></details>'+
     '<p id="last" class="muted"></p></div>';
 try {
@@ -349,11 +407,11 @@ $('previousPending').onclick=()=>{
     const m=previousMatch();
     if(!m)return;
     $('followRound').checked=false;
-    $('juryRound').value=String(m.r);
+    $('juryRound').value=m.id;
     clearScans();
     feedback('Duel sélectionné. Choisissez son résultat.');
 };
-$('jurySetup').onclick=()=>tab('Admin');
+$('jurySetup').onclick=()=>openLogin('Admin');
 
 $('totalTeams').textContent = '8';
 
@@ -384,60 +442,59 @@ $('stationProgress').parentElement.insertBefore(
     $('stationProgress')
 );
 
-function currentMatch() {
-    return byId[
-        $('juryRound').value + '-' + $('station').value
-    ];
+function currentMatch(){
+    return state.mode==='planned'?byId[$('juryRound').value]:freeMatch(state,Number($('station').value),freeTeams);
 }
-
-function clearScans() {
-    selected.clear();
-    lastRaw = '';
-    lastSeen = 0;
-
+function clearScans(){
+    selected.clear();lastRaw='';lastSeen=0;
+    if(state.mode!=='planned'){freeTeams=[];syncFreeSelects();}
     paintMatch();
+}
+function syncFreeSelects(){
+    const opts='<option value="">Choisir une équipe</option>'+TEAMS.filter(t=>activeTeam(state,t)).map(t=>'<option value="'+t+'">'+short(t)+'</option>').join('');
+    ['freeA','freeB'].forEach((id,i)=>{const el=$(id);if(el.dataset.opts!==opts){el.dataset.opts=opts;el.innerHTML=opts;}el.value=freeTeams[i]||'';});
+}
+function updateJuryMode(){
+    const free=state.mode!=='planned';
+    $('juryModeText').textContent=state.mode==='planned'?'Choisissez une rencontre prévue, puis le résultat.':state.mode==='scan'?'Scannez les deux équipes présentes, puis choisissez le résultat.':'Choisissez ou scannez les deux équipes présentes.';
+    $('plannedControls').hidden=free;$('freeControls').hidden=!free;$('freeManual').hidden=state.mode!=='flex';$('manualFallback').hidden=state.mode==='scan';
+    $('scanSummary').textContent=free?'Scanner les dossards':'QR code facultatif';
+    $('scanHelp').textContent=free?'Présentez deux QR codes de classes différentes, un à la fois.':'Scannez un dossard pour retrouver une rencontre prévue.';
+    if(free){freeTeams=freeTeams.filter(t=>activeTeam(state,t));syncFreeSelects();}
 }
 
 function teamName(t) {
-    return label(t.slice(0,2))+' — Équipe '+Number(t.slice(3));
+    return label(t.slice(0,2))+' - Équipe '+Number(t.slice(3));
 }
-function stationMatches(){
-    return plan.filter(m=>m.s===Number($('station').value));
-}
-function previousMatch(){
-    return stationMatches().find(m=>!state.matches[m.id]&&String(m.r)!==$('juryRound').value);
-}
+function stationMatches(){return plan.filter(m=>m.s===Number($('station').value)&&(state.matches[m.id]||availableSlot(state,m)));}
+function previousMatch(){return stationMatches().find(m=>!state.matches[m.id]&&m.id!==$('juryRound').value);}
 function refreshMatchOptions(preferPending=false){
+    updateJuryMode();
     const sel=$('juryRound'),before=sel.value,ms=stationMatches();
-    const key=ms.map(m=>m.id+':'+(state.matches[m.id]?'1':'0')).join('|');
-    if(sel.dataset.optionsKey!==key){
-        sel.dataset.optionsKey=key;
-        sel.innerHTML=ms.map(m=>'<option value="'+m.r+'">R'+(m.r+1)+' · '+m.teams.map(short).join(' contre ')+(state.matches[m.id]?' ✓':'')+'</option>').join('');
+    if(state.mode!=='planned'){
+        $('juryProgress').textContent=Object.values(state.matches).filter(m=>m.station===Number($('station').value)).length+' duel(s) validé(s) à cette station';return;
     }
-    let chosen=ms.find(m=>String(m.r)===before);
+    const key=ms.map(m=>m.id+':'+m.teams.join(',')+':'+!!state.matches[m.id]).join('|');
+    if(sel.dataset.optionsKey!==key){sel.dataset.optionsKey=key;sel.innerHTML=ms.map(m=>'<option value="'+m.id+'">R'+(m.r+1)+' · '+m.teams.map(short).join(' contre ')+(state.matches[m.id]?' ✓':'')+'</option>').join('');}
+    let chosen=ms.find(m=>m.id===before);
     if($('followRound').checked)chosen=ms.find(m=>m.r===round()&&!state.matches[m.id])||chosen;
     if(preferPending&&(!chosen||state.matches[chosen.id]))chosen=ms.find(m=>!state.matches[m.id])||chosen;
     chosen=chosen||ms.find(m=>!state.matches[m.id])||ms[0];
-    if(chosen)sel.value=String(chosen.r);
+    sel.value=chosen?.id||'';
     if(before!==sel.value){selected.clear();lastRaw='';lastSeen=0;}
-    $('juryProgress').textContent=ms.filter(m=>state.matches[m.id]).length+' / '+ms.length+' duels enregistrés à cette station';
+    $('juryProgress').textContent=ms.filter(m=>state.matches[m.id]).length+' / '+ms.length+' duels disponibles enregistrés';
 }
-function resultIssue(s,m){
-    if(!m)return 'Choisissez une rencontre.';
-    if(s.matches[m.id])return 'Ce duel est déjà enregistré.';
-    if(s.phase==='finished')return 'La compétition est clôturée.';
-    if(!['ready','running','paused'].includes(s.phase))return 'Compétition indisponible.';
-    return '';
-}
+function resultIssue(s,m){return freeIssue(s,m);}
+
 
 function paintMatch() {
     const m=currentMatch(),done=m&&state.matches[m.id],teamBox=$('matchTeams'),buttons=$('resultButtons');
-    const teamKey=(m?.id||'none')+'|'+Array.from(selected).sort().join(',');
+    const teamKey=(m?.id||'none')+'|'+(m?.teams||freeTeams).join(',')+'|'+Array.from(selected).sort().join(',');
     if(teamBox.dataset.renderKey!==teamKey){
         teamBox.dataset.renderKey=teamKey;
-        teamBox.innerHTML=m?m.teams.map(t=>'<div class="teamScan '+(selected.has(t)?'scanned':'')+'" style="--team-color:'+COLORS[CLASSES.indexOf(t.slice(0,2))]+'"><strong>'+short(t)+'</strong><span>'+teamName(t)+'</span>'+(selected.has(t)?'<span>✓ QR vérifié</span>':'')+'</div>').join('<b>VS</b>'):'<p>Station libre pendant cette rotation.</p>';
+        teamBox.innerHTML=m?m.teams.map(t=>'<div class="teamScan '+(selected.has(t)?'scanned':'')+'" style="--team-color:'+COLORS[CLASSES.indexOf(t.slice(0,2))]+'"><strong>'+short(t)+'</strong><span>'+teamName(t)+'</span>'+(selected.has(t)?'<span>✓ QR vérifié</span>':'')+'</div>').join('<b>VS</b>') : state.mode==='planned'?'<p>Aucune rencontre disponible à cette station.</p>':'<div class="teamScan"><strong>'+(freeTeams[0]?short(freeTeams[0]):'?')+'</strong><span>Équipe 1</span></div><b>VS</b><div class="teamScan"><strong>?</strong><span>Équipe 2</span></div>';
     }
-    const key=(m?.id||'none')+'|'+matchSignature(done)+'|'+JSON.stringify(state.scoring);
+    const key=(m?.id||'none')+'|'+(m?.teams||[]).join(',')+'|'+matchSignature(done)+'|'+JSON.stringify(state.scoring);
     if(buttons.dataset.renderKey!==key){
         buttons.dataset.renderKey=key;
         if(!m)buttons.innerHTML='';
@@ -455,15 +512,15 @@ function controls() {
     $('resultButtons').querySelectorAll('[data-winner]').forEach(btn=>{btn.disabled=!ok||!!issue;});
     const sc=state.scoring,legend='Victoire : '+sc.win+' pts · Égalité : '+sc.draw+' pts chacun · Défaite : '+sc.loss+' pts';
     if($('juryScoreLegend').textContent!==legend)$('juryScoreLegend').textContent=legend;
-    const message=issue||'Appuyez sur le gagnant ou sur Égalité. Le scan QR est facultatif.';
+    const message=issue||'Choisissez le gagnant ou Égalité.';
     if($('missionInfo').textContent!==message)$('missionInfo').textContent=message;
     const previous=previousMatch();
     $('jurySetup').hidden=!jury||initialized;
-    $('previousPending').hidden=!initialized||!previous||state.phase==='finished';
+    $('previousPending').hidden=state.mode!=='planned'||!initialized||!previous||state.phase==='finished';
     if(previous)$('previousPending').textContent='Autre duel : '+previous.teams.map(short).join(' / ')+' · R'+(previous.r+1);
     $('previousPending').disabled=writing;
-    ['station','juryRound','followRound','manualBtn','clearTeam','photo'].forEach(id=>$(id).disabled=writing);
-    $('initRace').disabled=!canWrite()||initialized;
+    ['station','juryRound','followRound','manualBtn','clearTeam','photo','freeA','freeB','freeClear','freeScanBtn'].forEach(id=>$(id).disabled=writing);
+    $('initRace').disabled=!adminUnlocked||!canWrite()||initialized;
     $('startRace').disabled=!ok||!['ready','paused'].includes(p)||remaining()<=0;
     $('pauseRace').disabled=!ok||p!=='running';
     $('finishRace').disabled=!ok||state.phase==='finished';
@@ -523,7 +580,7 @@ function renderClock() {
     if (lastRound !== r) {
         lastRound = r;
 
-        if ($('followRound').checked && !writing) {
+        if (state.mode==='planned'&&$('followRound').checked && !writing) {
             refreshMatchOptions(false);
             clearScans();
         }
@@ -539,12 +596,13 @@ function rToEnd(r,s=state){return s.duration-Math.ceil(s.duration*(r+1)/6);}
 function renderSchedule() {
     const r = round();
 
+    if(state.mode!=='planned'){$('liveSchedule').innerHTML='<h2>Rencontres libres</h2><p class="muted">Les jurys identifient les équipes présentes.</p>';return;}
     $('liveSchedule').innerHTML = `
         <h2>Rotation ${r+1} / 6</h2>
 
         <div class="scheduleGrid">
             ${STATIONS.map((n,i) => {
-                const m = byId[`${r}-${i}`];
+                const m = plannedSlot(state,`${r}-${i}`);
 
                 return `
                     <div>
@@ -552,7 +610,7 @@ function renderSchedule() {
 
                         <strong>
                             ${m
-                                ? m.teams.map(short).join(' vs ')
+                                ? m.teams.map(short).join(' vs ')+(m.teams.some(t=>!activeTeam(state,t))?' (absence)':'')
                                 : 'Libre'}
                         </strong>
 
@@ -603,8 +661,9 @@ function line(m) {
 }
 
 function render() {
-    const all = results();
-
+    const all=results(),target=expectedTotal(state);
+    $('totalTeams').textContent=String(TEAMS.filter(t=>activeTeam(state,t)).length);
+    const hero=document.querySelector('.hero p');if(hero)hero.textContent='6 stations · '+TEAMS.filter(t=>activeTeam(state,t)).length+' équipes présentes · '+(state.mode==='planned'?'planning modifiable':'rencontres libres');
     const ranks = CLASSES.map((c,i) => {
         const ts = all.flatMap(m =>
             m.teams
@@ -631,18 +690,18 @@ function render() {
 
                 <div>
                     <h3>${label(s.c)}</h3>
-                    <p>${s.n}/12 duels</p>
+                    <p>${s.n} duel(s) joué(s)</p>
                 </div>
 
                 <div class="score" data-score-value="${s.p}">
-                    ${initialized ? s.p : '—'}
+                    ${initialized ? s.p : '-'}
                     <small>pts</small>
                 </div>
             </div>
 
             <div class="bar">
                 <i style="
-                    width:${s.n/12*100}%;
+                    width:${Math.min(100,s.n/12*100)}%;
                     background:${s.color}
                 "></i>
             </div>
@@ -657,11 +716,11 @@ function render() {
                 <div class="stationbox">
                     ${n}
 
-                    <b>${k}/4</b>
+                    <b>${k}${state.mode==='planned'?'/'+(k+plannedPending(state).filter(m=>m.s===i).length):' duel(s)'}</b>
 
                     <div class="bar">
                         <i style="
-                            width:${k*25}%;
+                            width:${Math.min(100,k*25)}%;
                             background:#007bb6
                         "></i>
                     </div>
@@ -671,13 +730,13 @@ function render() {
 
     $('totalMissions').textContent =
         initialized
-            ? `${all.length} / 24`
-            : '— / 24';
+            ? (state.mode==='planned'?`${all.length} / ${target}`:String(all.length))
+            : '-';
 
     $('totalPoints').textContent =
         initialized
             ? ranks.reduce((a,s)=>a+s.p,0)
-            : '—';
+            : '-';
 
     $('feed').innerHTML =
         all.slice(-4).reverse().map(line).join('') ||
@@ -704,7 +763,7 @@ function render() {
                 ? '🏆 Victoire : '
                 : '🏆 Égalité : '
         ) +
-        top.map(s=>label(s.c)).join(' / ')+(all.length<24?' · '+all.length+'/24 duels enregistrés':'');
+        top.map(s=>label(s.c)).join(' / ')+' · '+all.length+' duels enregistrés';
 
     sync();
     renderClock();
@@ -716,53 +775,56 @@ function render() {
 
 // RECONNAISSANCE IMMÉDIATE DES ÉQUIPES
 
-function selectTeam(raw){
+function selectTeam(raw,source='qr'){
     if(writing)return;
-    let t=String(raw||'').trim().toUpperCase().replace(/^CPFQ:\s*/,'');
-    if(/^[A-D][12]$/.test(t))t=expand(t);
+    if(state.mode==='scan'&&source!=='qr'){feedback('Le mode QR exige le scan du dossard.','err');return;}
+    let t=String(raw||'').trim().toUpperCase().replace(/^CPFQ:\s*/,'');if(/^[A-D][12]$/.test(t))t=expand(t);
     if(!TEAMS.includes(t)){feedback('QR non reconnu. Utilisez un dossard CPF QR QUEST.','err');return;}
+    if(!activeTeam(state,t)){feedback(short(t)+' est déclarée absente.','err');return;}
+    if(state.mode!=='planned'){
+        const station=Number($('station').value);
+        if(recordedAt(state,t,station)){feedback(short(t)+' a déjà marqué à cette station.','err');return;}
+        if(freeTeams.includes(t))return;
+        if(freeTeams.length===2){feedback('Deux équipes sont déjà identifiées. Effacez pour une nouvelle rencontre.','err');return;}
+        if(freeTeams.length===1&&!validPair([freeTeams[0],t])){feedback('Choisissez une équipe d’une autre classe.','err');return;}
+        freeTeams.push(t);selected.add(t);syncFreeSelects();paintMatch();navigator.vibrate?.(45);
+        feedback('✓ '+short(t)+(freeTeams.length===2?' - Choisissez le résultat.':' - Scannez la deuxième équipe.'),'ok');
+        if(freeTeams.length===2){stopCamera();$('optionalScanner').open=false;}
+        return;
+    }
     let m=currentMatch();
     if(!m||!m.teams.includes(t)||state.matches[m.id]){
-        const candidate=stationMatches().find(x=>!state.matches[x.id]&&x.teams.includes(t));
-        if(!candidate){feedback(teamName(t)+' : aucun duel restant à cette station.','err');return;}
-        $('followRound').checked=false;
-        $('juryRound').value=String(candidate.r);
-        clearScans();m=candidate;
+        if(selected.size&&m&&!state.matches[m.id]){feedback('Ce QR ne correspond pas au duel. Demandez le mode libre ou effacez les scans.','err');return;}
+        const candidate=stationMatches().find(x=>availableSlot(state,x)&&x.teams.includes(t));
+        if(!candidate){feedback(short(t)+' : aucune rencontre prévue ici.','err');return;}
+        $('followRound').checked=false;$('juryRound').value=candidate.id;clearScans();m=candidate;
     }
-    if(selected.has(t))return;
-    selected.add(t);paintMatch();navigator.vibrate?.(50);
-    feedback('✓ '+teamName(t)+' vérifiée. Vous pouvez choisir le résultat immédiatement.','ok');
+    if(selected.has(t))return;selected.add(t);paintMatch();navigator.vibrate?.(45);feedback('✓ '+short(t)+' vérifiée. Choisissez le résultat.','ok');
     if(selected.size===2){stopCamera();$('optionalScanner').open=false;}
 }
-
-async function submitResult(winner,matchId) {
+async function submitResult(winner,matchId){
     if(writing)return false;
-    const m=currentMatch();
-    if(!m||m.id!==matchId||!(winner==='draw'||m.teams.includes(winner))){
-        feedback('La rencontre a changé. Vérifiez les équipes avant de choisir.','err');return false;
-    }
+    const m=currentMatch(),mode=state.mode;
+    if(!m||m.id!==matchId||!(winner==='draw'||m.teams.includes(winner))){feedback('Vérifiez les équipes.','err');return false;}
     const issue=resultIssue(state,m);
-    if(issue||!canWrite()||!initialized){
-        feedback(issue||'Firebase indisponible. Aucun résultat confirmé.','err');return false;
-    }
-    stopCamera();$('optionalScanner').open=false;
-    feedback('Enregistrement en cours…');
-    const pending=setTimeout(()=>{if(writing)feedback('Firebase répond lentement. Attendez la confirmation ; ne validez pas deux fois.','err');},8000);
-    let ok=false;
-    try {
-        ok=await save(s=>{
-            const reason=resultIssue(s,m);if(reason)return reason;
-            s.matches[m.id]={winner,at:now()};
-        });
-    } finally {clearTimeout(pending);}
+    if(issue||!canWrite()||!initialized){feedback(issue||'Connexion Firebase requise.','err');return false;}
+    if(mode==='scan'&&!m.teams.every(t=>selected.has(t))){feedback('Scannez les deux dossards.','err');return false;}
+    stopCamera();$('optionalScanner').open=false;feedback('Enregistrement en cours…');
+    const ok=await save(s=>{
+        if(s.mode!==mode)return 'Le mode a changé. Identifiez de nouveau les équipes.';
+        const actual=mode==='planned'?plannedSlot(s,m.id):freeMatch(s,m.s,m.teams);
+        if(!actual||!samePair(actual.teams,m.teams))return 'Le planning a changé. Choisissez le nouveau duel.';
+        return recordResult(s,actual,winner,now());
+    },false,'jury');
     if(ok){
-        clearScans();
-        feedback('✓ '+m.teams.map(short).join(' / ')+' · résultat enregistré dans Firebase.','ok');
-        showCelebration(m.id,{winner,at:now()},true);
-        navigator.vibrate?.(70);
+        const saved=Object.keys(state.matches).find(id=>{const x=resultMatch(state,id);return x?.s===m.s&&samePair(x.teams,m.teams);});
+        if(saved)showCelebration(saved,state.matches[saved],true);
+        clearScans();if(mode==='planned')refreshMatchOptions(true);paintMatch();
+        feedback('✓ '+m.teams.map(short).join(' / ')+' - Résultat enregistré. Vous pouvez continuer.','ok');navigator.vibrate?.(70);
     }
     return ok;
 }
+
 
 // SCANNER QR RAPIDE
 
@@ -965,7 +1027,7 @@ async function startCamera() {
 
             feedback(
                 'Caméra : '+e.message+
-                ' — utilise le code manuel ou une photo.',
+                ' - utilise le code manuel ou une photo.',
                 'err'
             );
         }
@@ -1001,7 +1063,7 @@ $('clearTeam').onclick=()=>{
 };
 
 $('manualBtn').onclick=()=>{
-    selectTeam($('manual').value);
+    selectTeam($('manual').value,'manual');
     $('manual').value='';
 };
 
@@ -1073,7 +1135,7 @@ $('photo').onchange=async()=>{
 
 $('station').onchange=()=>{
     try{localStorage.setItem('cpfQuestJuryStation',$('station').value);}catch(e){}
-    $('juryRound').dataset.optionsKey='';
+    $('juryRound').dataset.optionsKey='';freeTeams=[];selected.clear();
     refreshMatchOptions(true);
     clearScans();feedback('Station sélectionnée : '+STATIONS[Number($('station').value)]+'.');
 };
@@ -1090,6 +1152,14 @@ $('followRound').onchange=()=>{
     }
 };
 
+$('freeScanBtn').onclick=()=>{$('optionalScanner').open=true;startCamera();};
+$('freeClear').onclick=()=>{stopCamera();clearScans();feedback('Prêt pour une nouvelle rencontre.');};
+['freeA','freeB'].forEach(id=>$(id).onchange=()=>{
+    if(state.mode!=='flex')return;
+    const pair=[$('freeA').value,$('freeB').value].filter(Boolean);
+    if(pair.length===2&&!validPair(pair)){feedback('Choisissez deux classes différentes.','err');freeTeams=[];syncFreeSelects();paintMatch();return;}
+    freeTeams=pair;selected.clear();paintMatch();
+});
 // GÉNÉRATION DES HUIT DOSSARDS
 
 $('qrCards').innerHTML=TEAMS.map((t,k)=>{
@@ -1151,6 +1221,7 @@ function showPublic() {
 }
 
 function tab(n) {
+    if(n==='Admin'&&!adminUnlocked){openAdminPin();return;}
     if(n!=='Scan') stopCamera();
 
     ['Scan','Cards','Admin'].forEach(x=>{
@@ -1159,6 +1230,7 @@ function tab(n) {
 
     document.querySelectorAll('[data-tab]')
         .forEach(b=>{
+            if(b.dataset.tab==='Admin')b.hidden=!adminUnlocked;
             b.classList.toggle(
                 'active',
                 b.dataset.tab===n
@@ -1171,14 +1243,14 @@ function showJury(n) {
 
     $('public').hidden=true;
     $('jury').hidden=false;
-
+    if(n==='Admin'&&!adminUnlocked){tab('Scan');openAdminPin();return;}
     tab(n);
     if(n==='Scan')refreshMatchOptions(true);
     render();
 }
 
 function openLogin(n) {
-    loginTab=n;
+    loginTab=n;$('loginHeading').textContent=n==='Admin'?'Connexion administration':'Connexion jury';
 
     if(jury) {
         showJury(n);
@@ -1192,7 +1264,19 @@ function openLogin(n) {
     $('loginError').hidden=true;
 }
 
-$('juryBtn').onclick=()=>openLogin('Scan');
+$('juryBtn').onclick=()=>{adminUnlocked=false;openLogin('Scan');};
+$('adminBtn').onclick=()=>openLogin('Admin');
+function openAdminPin(){if(!jury){openLogin('Admin');return;}$('adminPin').value='';$('pinError').hidden=true;$('pinModal').hidden=false;}
+$('pinClose').onclick=()=>{$('pinModal').hidden=true;if(!$('jury').hidden)tab('Scan');};
+$('pinForm').onsubmit=async e=>{
+    e.preventDefault();
+    // UI lock only, not independent Firebase authentication.
+    let ok=false;
+    try{const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode($('adminPin').value));ok=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')==='03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';}catch(err){}
+    $('adminPin').value='';if(!ok){$('pinError').hidden=false;return;}
+    if(!jury)return;adminUnlocked=true;$('pinModal').hidden=true;showJury('Admin');
+};
+$('adminLock').onclick=()=>{adminUnlocked=false;tab('Scan');};
 
 $('publicBtn').onclick=()=>{
     exitTbi();
@@ -1259,7 +1343,7 @@ $('loginForm').onsubmit=async e=>{
 $('logout').onclick=async()=>{
     stopCamera();
 
-    jury=false;
+    jury=false;adminUnlocked=false;$('pinModal').hidden=true;
 
     clearScans();
     showPublic();
@@ -1307,7 +1391,7 @@ $('pauseRace').onclick=()=>save(s=>{
 });
 
 $('finishRace').onclick=()=>{
-    const missing=24-Object.keys(state.matches).length;
+    const missing=state.mode==='planned'?plannedPending(state).length:0;
     if(confirm(missing?'Il reste '+missing+' duel(s) non enregistré(s). Clôturer quand même ? Les jurys ne pourront plus saisir de résultats.':'Clôturer la compétition et afficher le résultat final ?')) {
         return save(s=>{
             s.remaining=0;
@@ -1342,8 +1426,8 @@ $('undo').onclick=()=>{
 $('resetAll').onclick=()=>{
     if(confirm('Effacer tous les résultats du championnat ?')) {
         return save(s=>{
-            const duration=s.duration,scoring=s.scoring;
-            Object.assign(s,blank(),{duration,remaining:duration,scoring});
+            const duration=s.duration,scoring=s.scoring,mode=s.mode,slots=s.slots,absent=s.absent;
+            Object.assign(s,blank(),{duration,remaining:duration,scoring,mode,slots,absent});
         });
     }
 };
@@ -1432,7 +1516,7 @@ function connectCloud() {
         ref=db.ref('cpfQuestOfficial/state');
 
         auth.onAuthStateChanged(u=>{
-            jury=u?.email===EMAIL;
+            jury=u?.email===EMAIL;if(!jury){adminUnlocked=false;$('pinModal').hidden=true;}
 
             if(jury&&!$('login').hidden) {
                 $('login').hidden=true;
@@ -1538,22 +1622,23 @@ function showCelebration(id,m,local=false){
 }
 
 
-// ADMINISTRATION — dashboard and explicit per-duel corrections.
+// ADMINISTRATION - dashboard and explicit per-duel corrections.
 // State format and database path are unchanged.
-let adminEditId=null,adminEditExpected=null;
-const matchSignature=m=>m?m.winner+'|'+m.at+'|'+JSON.stringify(m.custom||null):'none';
+let adminEditId=null,adminEditExpected=null,adminEditTeams=null;
+const matchSignature=m=>m?m.winner+'|'+m.at+'|'+JSON.stringify(m.custom||null)+'|'+JSON.stringify(m.teams||[]):'none';
 
 function adminFilteredMatches(){
     const rf=$('adminRoundFilter').value,sf=$('adminStationFilter').value;
-    return plan.filter(m=>(rf==='all'||(rf==='live'?m.r===round():String(m.r)===rf))&&
+    return plan.filter(m=>(state.mode==='planned'||!!state.matches[m.id])&&(rf==='all'||(rf==='live'?m.r===round():String(m.r)===rf))&&
         (sf==='all'||String(m.s)===sf)&&(!$('adminPendingOnly').checked||!state.matches[m.id]));
 }
 function adminEditIssue(s,id,expected,winner){
-    const m=byId[id];
+    const m=resultMatch(s,id);
     if(!m)return 'Rencontre inconnue.';
     if(matchSignature(s.matches[id])!==expected)return 'Ce résultat a changé sur un autre appareil. Rouvrez la rencontre.';
     if(winner===null&&!s.matches[id])return 'Aucun résultat à annuler.';
     if(winner!==null&&winner!=='draw'&&!m.teams.includes(winner))return 'Équipe non autorisée pour cette rencontre.';
+    if(winner!==null&&!s.matches[id]&&m.teams.some(t=>!activeTeam(s,t)||recordedAt(s,t,m.s)))return 'Équipe absente ou déjà validée à cette station.';
     return '';
 }
 function applyAdminEdit(s,id,expected,winner,at,custom=null){
@@ -1561,16 +1646,16 @@ function applyAdminEdit(s,id,expected,winner,at,custom=null){
     if(error)return error;
     if(winner===null)delete s.matches[id];
     else {
-        const teams=byId[id].teams;
+        const match=resultMatch(s,id),teams=match.teams;
         if(custom&&!teams.every(t=>validPoint(custom[t])))return 'Points invalides (0 à 1000).';
-        s.matches[id]={winner,at};
+        s.matches[id]={winner,at,teams:[...teams],station:match.s,rotation:match.r};
         if(custom)s.matches[id].custom=Object.fromEntries(teams.map(t=>[t,custom[t]]));
     }
 }
 function openAdminEdit(id){
     const m=byId[id];
-    if(!m||!initialized||!jury)return;
-    adminEditId=id;adminEditExpected=matchSignature(state.matches[id]);
+    if(!m||!initialized||!jury||!adminUnlocked)return;
+    adminEditId=id;adminEditExpected=matchSignature(state.matches[id]);adminEditTeams=[...m.teams];
     const existing=state.matches[id];
     $('adminEditTitle').textContent='R'+(m.r+1)+' · '+STATIONS[m.s]+' · '+m.teams.map(short).join(' / ');
     $('adminWinnerChoice').innerHTML='<option value="">Choisir le résultat</option>'+m.teams.map(t=>'<option value="'+t+'">Victoire de '+teamName(t)+'</option>').join('')+'<option value="draw">Égalité</option>';
@@ -1588,7 +1673,7 @@ function closeAdminEdit(){
     adminEditId=null;adminEditExpected=null;$('adminEditor').hidden=true;
 }
 async function commitAdminEdit(remove=false){
-    if(!canWrite()||!initialized||!adminEditId)return false;
+    if(!canWrite()||!initialized||!adminEditId||!adminUnlocked)return false;
     const id=adminEditId,expected=adminEditExpected,m=byId[id];
     const winner=remove?null:$('adminWinnerChoice').value;
     if(!remove&&!winner){adminMessage('Choisissez le gagnant ou Égalité.');return false;}
@@ -1601,18 +1686,20 @@ async function commitAdminEdit(remove=false){
         const action=remove?'Annuler le résultat':old?'Modifier le résultat':'Ajouter un résultat après clôture';
         if(!confirm(action+' de '+m.teams.map(short).join(' / ')+' ? Le classement sera recalculé.'))return false;
     }
-    const ok=await save(s=>applyAdminEdit(s,id,expected,winner,now(),custom));
+    const teams=[...adminEditTeams];
+    const ok=await save(s=>samePair(resultMatch(s,id)?.teams,teams)?applyAdminEdit(s,id,expected,winner,now(),custom):'Les équipes ont changé. Rouvrez la rencontre.');
     if(ok){closeAdminEdit();renderAdmin();adminMessage('✓ '+m.teams.map(short).join(' / ')+' : '+(remove?'résultat annulé.':'résultat enregistré.'));}
     return ok;
 }
 function renderAdmin(){
     const all=Object.keys(state.matches).length;
-    $('adminCount').textContent=initialized?all+' / 24':'— / 24';
-    $('adminRemaining').textContent=!initialized?'Préparation nécessaire':all===24?'✓ Toutes les rencontres enregistrées':(24-all)+' rencontre(s) restante(s)';
-    $('adminProgressBar').style.width=(all/24*100)+'%';
+    const target=expectedTotal(state),pending=plannedPending(state).length;
+    $('adminCount').textContent=initialized?(state.mode==='planned'?all+' / '+target:String(all)):'-';
+    $('adminRemaining').textContent=!initialized?'Préparation nécessaire':state.mode!=='planned'?'Rencontres libres enregistrées':pending===0?'✓ Toutes les rencontres disponibles enregistrées':pending+' rencontre(s) restante(s)';
+    $('adminProgressBar').style.width=(target?all/target*100:0)+'%';renderOrganization();
     $('adminStations').innerHTML=STATIONS.map((n,i)=>{
-        const done=plan.filter(m=>m.s===i&&state.matches[m.id]).length;
-        return '<button type="button" class="adminStationCard secondary" data-admin-station="'+i+'"><span>'+n+'</span><strong>'+done+'/4</strong><div class="bar"><i style="width:'+(done*25)+'%;background:'+(done===4?'#009459':'#007bb6')+'"></i></div><small>'+(done===4?'Terminée':'Voir les rencontres')+'</small></button>';
+        const done=plan.filter(m=>m.s===i&&state.matches[m.id]).length,total=done+plannedPending(state).filter(m=>m.s===i).length;
+        return '<button type="button" class="adminStationCard secondary" data-admin-station="'+i+'"><span>'+n+'</span><strong>'+done+(state.mode==='planned'?'/'+total:' duel(s)')+'</strong><div class="bar"><i style="width:'+(done*25)+'%;background:'+(done===4?'#009459':'#007bb6')+'"></i></div><small>'+(state.mode==='planned'&&done===total?'Terminée':'Voir les rencontres')+'</small></button>';
     }).join('');
     $('adminStations').querySelectorAll('[data-admin-station]').forEach(b=>b.onclick=()=>{
         $('adminStationFilter').value=b.dataset.adminStation;$('adminRoundFilter').value='all';$('adminPendingOnly').checked=false;
@@ -1631,7 +1718,7 @@ function renderAdminMatches(){
 }
 let adminRenderedRound=-1;
 function updateAdminControls(){
-    const p=phase(),ok=canWrite()&&initialized,n=Object.keys(state.matches).length;
+    const p=phase(),ok=canWrite()&&initialized&&adminUnlocked,n=Object.keys(state.matches).length;
     $('adminConnection').textContent=connected&&loaded?'Firebase connecté':problem?'Connexion à vérifier':'Connexion en cours / hors ligne';
     $('adminConnection').classList.toggle('online',connected&&loaded);
     $('adminPhase').textContent=!initialized?'Compétition à préparer':state.phase==='finished'?'Compétition clôturée':p==='finished'?'Temps écoulé':p==='paused'?'Compétition en pause':p==='running'?'Compétition en cours':'Prête pour le départ';
@@ -1642,8 +1729,9 @@ function updateAdminControls(){
     $('startRace').textContent=p==='paused'?'▶ Reprendre':'▶ Démarrer · '+fmt(state.duration);
     $('pauseRace').hidden=p!=='running'||!initialized;
     $('finishRace').hidden=!initialized||state.phase==='finished';
-    $('adminNextStep').textContent=!loaded||!connected?'Vérifiez la connexion Firebase avant de modifier les résultats.':!initialized?'Préparez le championnat une seule fois.':state.phase==='finished'?'Le podium est affiché. Vous pouvez exporter les résultats ou corriger un duel avec confirmation.':p==='finished'?'Le chrono est terminé. Vérifiez les '+(24-n)+' rencontres restantes avant de clôturer.':p==='ready'?'Démarrez le chrono lorsque les équipes sont prêtes. La saisie des résultats est déjà disponible.':n===24?'Toutes les rencontres sont enregistrées : vous pouvez clôturer.':'Suivez les résultats en direct ou saisissez une rencontre manquante.';
+    $('adminNextStep').textContent=!loaded||!connected?'Vérifiez la connexion Firebase avant de modifier les résultats.':!initialized?'Préparez le championnat une seule fois.':state.phase==='finished'?'Le podium est affiché. Vous pouvez exporter les résultats ou corriger un duel avec confirmation.':p==='finished'?'Le chrono est terminé. Vérifiez les résultats avant de clôturer.':p==='ready'?'Démarrez le chrono lorsque les équipes sont prêtes. La saisie des résultats est déjà disponible.':state.mode==='planned'&&plannedPending(state).length===0?'Toutes les rencontres disponibles sont enregistrées : vous pouvez clôturer.':'Suivez les résultats en direct ou saisissez une rencontre manquante.';
     updateSettingsControls();
+    ['saveMode','saveSlot','skipSlot','saveAttendance','restoreSlot','quickResult'].forEach(id=>$(id).disabled=!ok);
     if($('adminRoundFilter').value==='live'&&adminRenderedRound!==round()){
         adminRenderedRound=round();
         renderAdminMatches();
@@ -1652,10 +1740,10 @@ function updateAdminControls(){
     $('adminMatchList').querySelectorAll('[data-admin-match]').forEach(b=>b.disabled=!initialized||!jury||writing);
     if(adminEditId){
         const existing=state.matches[adminEditId],value=$('adminWinnerChoice').value;
-        const changed=matchSignature(existing)!==adminEditExpected;
+        const changed=matchSignature(existing)!==adminEditExpected||!samePair(byId[adminEditId]?.teams,adminEditTeams);
         const custom=$('adminCustomPoints').checked;
         $('adminCustomFields').hidden=!custom;
-        const values=custom?readCustomPoints(byId[adminEditId]):null;
+        const values=custom&&byId[adminEditId]?readCustomPoints(byId[adminEditId]):null;
         const same=value===existing?.winner&&JSON.stringify(values||null)===JSON.stringify(existing?.custom||null);
         $('adminSaveResult').disabled=!ok||changed||!value||same||(custom&&!values);
         $('adminRemoveResult').disabled=!ok||changed||!existing;
@@ -1719,7 +1807,7 @@ function refreshSettings(){
     }
 }
 function updateSettingsControls(){
-    const ok=canWrite()&&initialized,open=ok&&state.phase!=='finished';
+    const ok=canWrite()&&initialized&&adminUnlocked,open=ok&&state.phase!=='finished';
     $('applyDuration').disabled=!open;
     $('applyTime').disabled=!open;
     $('captureTime').disabled=!initialized;
@@ -1788,7 +1876,7 @@ $('passwordChangeForm').onsubmit=async e=>{
     const user=auth?.currentUser;
     const old=$('oldCode').value,newCode=$('newCode').value,repeat=$('repeatCode').value;
     const info=$('passwordChangeInfo');
-    if(!jury||!user){info.textContent='Connectez-vous d’abord.';return;}
+    if(!jury||!user||!adminUnlocked){info.textContent='Déverrouillez l’administration.';return;}
     if(newCode.length<6||newCode!==repeat){info.textContent='Le nouveau code doit comporter au moins 6 caractères et être confirmé.';return;}
     $('passwordChangeBtn').disabled=true;
     info.textContent='Vérification du compte Firebase…';
@@ -1803,6 +1891,67 @@ $('passwordChangeForm').onsubmit=async e=>{
     }finally{$('passwordChangeBtn').disabled=false;$('oldCode').value='';$('newCode').value='';$('repeatCode').value='';}
 };
 
+
+
+let orgDirty=false,slotDirty=false,attendanceDirty=false;
+function teamOptions(s,includeAbsent=false){
+    return '<option value="">Choisir une équipe</option>'+TEAMS.filter(t=>includeAbsent||activeTeam(s,t)).map(t=>'<option value="'+t+'">'+short(t)+(activeTeam(s,t)?'':' (absente)')+'</option>').join('');
+}
+function renderOrganization(){
+    if(!orgDirty)$('competitionMode').value=state.mode;
+    $('currentMode').textContent='Mode actuel : '+modes[state.mode];
+    if(!attendanceDirty){
+        $('attendance').innerHTML=TEAMS.map(t=>'<label class="checkboxline"><input type="checkbox" data-attend="'+t+'" '+(activeTeam(state,t)?'checked':'')+'> '+short(t)+'</label>').join('');
+        $('attendance').querySelectorAll('[data-attend]').forEach(el=>el.onchange=()=>{attendanceDirty=true;});
+    }
+    const select=$('scheduleSlot'),before=select.value;
+    const opts=slotIds.map(id=>{const [r,s]=id.split('-').map(Number),m=resultMatch(state,id);return '<option value="'+id+'">R'+(r+1)+' · '+STATIONS[s]+' · '+(state.matches[id]?'✓ ':'')+(m?m.teams.map(short).join(' / '):'Libre')+'</option>';}).join('');
+    if(select.dataset.options!==opts){select.dataset.options=opts;select.innerHTML=opts;select.value=slotIds.includes(before)?before:slotIds[0];}
+    if(!slotDirty)loadScheduleSlot();
+    const options=teamOptions(state);
+    ['quickA','quickB'].forEach(id=>{const el=$(id),old=el.value;if(el.dataset.opts!==options){el.dataset.opts=options;el.innerHTML=options;el.value=old;}});
+    updateQuickWinner();
+}
+function loadScheduleSlot(){
+    const id=$('scheduleSlot').value,m=plannedSlot(state,id),done=!!state.matches[id];
+    ['slotA','slotB'].forEach((key,i)=>{$(key).innerHTML=teamOptions(state,true);$(key).value=m?.teams[i]||'';});
+    $('slotStatus').textContent=done?'Annulez le résultat avant de changer les équipes.':'Modifiez les équipes ou libérez ce créneau.';
+    slotDirty=false;
+}
+function scheduleIssue(s,id,teams){
+    if(!slotIds.includes(id))return 'Créneau inconnu.';
+    if(s.matches[id])return 'Résultat déjà enregistré. Annulez-le avant de changer les équipes.';
+    if(teams&&!validPair(teams))return 'Choisissez deux équipes de classes différentes.';
+    if(teams&&teams.some(t=>!activeTeam(s,t)))return 'Une équipe est absente.';
+    if(teams&&teams.some(t=>recordedAt(s,t,Number(id.split('-')[1]))))return 'Une équipe a déjà marqué à cette station.';
+    if(teams){
+        const r=Number(id.split('-')[0]);
+        if(activePlan(s).some(m=>m.id!==id&&!s.matches[m.id]&&m.r===r&&m.teams.some(t=>teams.includes(t))))return 'Une équipe est déjà prévue à cette rotation. Libérez son autre créneau ou passez en mode libre.';
+    }
+    return '';
+}
+$('competitionMode').onchange=()=>{orgDirty=true;};
+$('saveMode').onclick=async()=>{const mode=$('competitionMode').value;if(Object.hasOwn(modes,mode)&&await save(s=>{s.mode=mode;})){orgDirty=false;renderOrganization();adminMessage('✓ Mode appliqué sur tous les appareils.');}};
+$('saveAttendance').onclick=async()=>{
+    const absent={};$('attendance').querySelectorAll('[data-attend]').forEach(el=>{if(!el.checked)absent[el.dataset.attend]=true;});
+    if(await save(s=>{s.absent=absent;})){attendanceDirty=false;renderOrganization();adminMessage('✓ Présences mises à jour. Scores conservés.');}
+};
+$('scheduleSlot').onchange=loadScheduleSlot;['slotA','slotB'].forEach(id=>$(id).onchange=()=>{slotDirty=true;});
+$('saveSlot').onclick=async()=>{const id=$('scheduleSlot').value,teams=[$('slotA').value,$('slotB').value];if(await save(s=>{const err=scheduleIssue(s,id,teams);if(err)return err;s.slots[id]={teams};})){slotDirty=false;renderOrganization();}};
+$('skipSlot').onclick=async()=>{const id=$('scheduleSlot').value;if(await save(s=>{const err=scheduleIssue(s,id,null);if(err)return err;s.slots[id]={skip:true};})){slotDirty=false;renderOrganization();}};
+$('restoreSlot').onclick=async()=>{const id=$('scheduleSlot').value,teams=defaultById[id]?.teams||null;if(await save(s=>{const err=scheduleIssue(s,id,teams);if(err)return err;delete s.slots[id];})){slotDirty=false;renderOrganization();}};
+function updateQuickWinner(){
+    const a=$('quickA').value,b=$('quickB').value,el=$('quickWinner'),before=el.value;
+    const opts='<option value="">Choisir le résultat</option>'+(validPair([a,b])?[a,b].map(t=>'<option value="'+t+'">Victoire de '+short(t)+'</option>').join('')+'<option value="draw">Égalité</option>':'');
+    if(el.dataset.opts!==opts){el.dataset.opts=opts;el.innerHTML=opts;el.value=before;}
+}
+['quickA','quickB'].forEach(id=>$(id).onchange=updateQuickWinner);
+$('quickResult').onclick=async()=>{
+    const station=Number($('quickStation').value),teams=[$('quickA').value,$('quickB').value],winner=$('quickWinner').value;
+    const m=freeMatch(state,station,teams);
+    if(!m||!(winner==='draw'||teams.includes(winner))){adminMessage('Choisissez les deux équipes et le résultat.');return;}
+    if(await save(s=>recordResult(s,freeMatch(s,station,teams),winner,now()))){$('quickA').value='';$('quickB').value='';updateQuickWinner();adminMessage('✓ Rencontre libre enregistrée.');}
+};
 
 // LANCEMENT DU SITE
 

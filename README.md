@@ -17,3 +17,6 @@ Ouvre le site GitHub Pages sur le TBI avec ?view=tbi et sur un téléphone avec 
 
 ## Vérification
 Les fichiers sources ont été contrôlés localement. Le téléchargement npm et la connexion à ton projet Firebase ne peuvent pas être testés ici. Le workflow doit être exécuté sur GitHub et la caméra/synchronisation vérifiées sur tes appareils.
+
+## Modes de compétition et accès
+Le jury utilise le compte Firebase existant. Le verrou local de l'administration est un confort d'interface, pas une séparation des autorisations Firebase. Pour une vraie séparation, créer un compte administrateur distinct et publier des règles par rôle côté serveur. Les QR existants sont réutilisés en mode planning, libre ou QR uniquement. Une équipe ne reçoit des points qu'une fois par station, quel que soit le mode. Les absences et changements de planning ne suppriment pas les résultats précédents.
