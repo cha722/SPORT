@@ -185,7 +185,7 @@ function normalize(raw) {
 function receive(raw) {
     const old=state.matches, next=normalize(raw);
     const fresh=scoreBaseline&&initialized&&raw?.format===FORMAT
-        ? Object.entries(next.matches).filter(([id,m])=>!old[id]||old[id].winner!==m.winner)
+        ? Object.entries(next.matches).filter(([id,m])=>!old[id])
         : [];
     legacy=!!raw&&raw.format!==FORMAT;
     initialized=raw?.format===FORMAT;
@@ -225,7 +225,8 @@ function feedback(text,type='') {
 }
 
 function adminMessage(text) {
-    $('adminNotice').textContent = text;
+    $('adminFeedback').textContent=text;
+    $('adminFeedback').hidden=!text;
 }
 
 // ENREGISTREMENT FIREBASE
@@ -242,6 +243,7 @@ async function save(change,init=false) {
 
     writing = true;
     controls();
+    adminMessage('Enregistrement en cours…');
 
     let reason = '';
     const cached=initialized?state:null;
@@ -292,6 +294,7 @@ async function save(change,init=false) {
             return false;
         }
 
+        adminMessage('✓ Modification enregistrée dans Firebase.');
         return true;
 
     } catch(e) {
@@ -304,6 +307,9 @@ async function save(change,init=false) {
 
     } finally {
         writing = false;
+        refreshMatchOptions(false);
+        paintMatch();
+        renderAdmin();
         controls();
     }
 }
@@ -355,9 +361,7 @@ if (heroP) {
 $('duration').value = 42;
 $('duration').readOnly = true;
 
-$('duration').parentElement
-    .querySelector('.formlabel')
-    .textContent = 'Durée des rotations (minutes)';
+// The duration is fixed at 42 minutes (six seven-minute rotations).
 
 const adminNotice = document.createElement('p');
 
@@ -365,6 +369,8 @@ adminNotice.id = 'adminNotice';
 adminNotice.className = 'notice';
 
 $('juryAdmin').prepend(adminNotice);
+const adminFeedback=document.createElement('p');
+adminFeedback.id='adminFeedback';adminFeedback.className='feedback';adminFeedback.hidden=true;adminFeedback.setAttribute('role','status');$('juryAdmin').prepend(adminFeedback);
 
 const schedule = document.createElement('div');
 
@@ -457,8 +463,10 @@ function controls() {
     $('startRace').disabled=!ok||!['ready','paused'].includes(p);
     $('pauseRace').disabled=!ok||p!=='running';
     $('finishRace').disabled=!ok||state.phase==='finished';
-    ['resetTimer','resetAll'].forEach(id=>$(id).disabled=!ok);
+    $('resetTimer').disabled=!ok||Object.keys(state.matches).length>0;
+    $('resetAll').disabled=!ok;
     $('undo').disabled=!ok||!Object.keys(state.matches).length;
+    updateAdminControls();
 }
 
 // CHRONOMÈTRE ET ROTATIONS
@@ -704,6 +712,7 @@ function render() {
     renderSchedule();
     if(!writing)refreshMatchOptions(false);
     paintMatch();
+    renderAdmin();
 }
 
 // RECONNAISSANCE IMMÉDIATE DES ÉQUIPES
@@ -1274,7 +1283,7 @@ $('initRace').onclick=()=>{
         )
     ) return;
 
-    save(()=>{},true);
+    return save(()=>{},true);
 };
 
 $('startRace').onclick=()=>save(s=>{
@@ -1299,7 +1308,7 @@ $('pauseRace').onclick=()=>save(s=>{
 $('finishRace').onclick=()=>{
     const missing=24-Object.keys(state.matches).length;
     if(confirm(missing?'Il reste '+missing+' duel(s) non enregistré(s). Clôturer quand même ? Les jurys ne pourront plus saisir de résultats.':'Clôturer la compétition et afficher le résultat final ?')) {
-        save(s=>{
+        return save(s=>{
             s.remaining=0;
             s.endAt=null;
             s.phase='finished';
@@ -1309,7 +1318,7 @@ $('finishRace').onclick=()=>{
 
 $('resetTimer').onclick=()=>{
     if(confirm('Remettre le chrono à 42 minutes ?')) {
-        save(s=>{
+        return save(s=>{
             if(Object.keys(s.matches).length) {
                 return 'Il existe des résultats : utilise la réinitialisation complète si nécessaire.';
             }
@@ -1323,7 +1332,7 @@ $('resetTimer').onclick=()=>{
 
 $('undo').onclick=()=>{
     if(confirm('Annuler le dernier duel (les deux scores) ?')) {
-        save(s=>{
+        return save(s=>{
             const ids=Object.keys(s.matches).sort(
                 (a,b)=>
                     s.matches[b].at-s.matches[a].at ||
@@ -1339,7 +1348,7 @@ $('undo').onclick=()=>{
 
 $('resetAll').onclick=()=>{
     if(confirm('Effacer tous les résultats du championnat ?')) {
-        save(s=>{
+        return save(s=>{
             Object.assign(s,blank());
         });
     }
@@ -1394,11 +1403,11 @@ $('openDisplay').onclick=()=>{
 
 $('copyShared').onclick=async()=>{
     try {
-        await navigator.clipboard.writeText(url());
-        alert('Lien copié.');
+        await navigator.clipboard.writeText(url('jury'));
+        adminMessage('✓ Lien du portail jury copié.');
 
     } catch(e) {
-        prompt('Copie ce lien :',url());
+        prompt('Copie ce lien jury :',url('jury'));
     }
 };
 
@@ -1533,6 +1542,125 @@ function showCelebration(id,m,local=false){
     }
     setTimeout(()=>box.remove(),2000);
 }
+
+
+// ADMINISTRATION — dashboard and explicit per-duel corrections.
+// State format and database path are unchanged.
+let adminEditId=null,adminEditExpected=null;
+const matchSignature=m=>m?m.winner+'|'+m.at:'none';
+
+function adminFilteredMatches(){
+    const rf=$('adminRoundFilter').value,sf=$('adminStationFilter').value;
+    return plan.filter(m=>(rf==='all'||(rf==='live'?m.r===round():String(m.r)===rf))&&
+        (sf==='all'||String(m.s)===sf)&&(!$('adminPendingOnly').checked||!state.matches[m.id]));
+}
+function adminEditIssue(s,id,expected,winner){
+    const m=byId[id];
+    if(!m)return 'Rencontre inconnue.';
+    if(matchSignature(s.matches[id])!==expected)return 'Ce résultat a changé sur un autre appareil. Rouvrez la rencontre.';
+    if(winner===null&&!s.matches[id])return 'Aucun résultat à annuler.';
+    if(winner!==null&&winner!=='draw'&&!m.teams.includes(winner))return 'Équipe non autorisée pour cette rencontre.';
+    return '';
+}
+function applyAdminEdit(s,id,expected,winner,at){
+    const error=adminEditIssue(s,id,expected,winner);
+    if(error)return error;
+    if(winner===null)delete s.matches[id];
+    else s.matches[id]={winner,at};
+}
+function openAdminEdit(id){
+    const m=byId[id];
+    if(!m||!initialized||!jury)return;
+    adminEditId=id;adminEditExpected=matchSignature(state.matches[id]);
+    const existing=state.matches[id];
+    $('adminEditTitle').textContent='R'+(m.r+1)+' · '+STATIONS[m.s]+' · '+m.teams.map(short).join(' / ');
+    $('adminWinnerChoice').innerHTML='<option value="">Choisir le résultat</option>'+m.teams.map(t=>'<option value="'+t+'">Victoire de '+teamName(t)+'</option>').join('')+'<option value="draw">Égalité</option>';
+    $('adminWinnerChoice').value=existing?.winner||'';
+    $('adminEditor').hidden=false;
+    updateAdminControls();
+    $('adminEditor').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function closeAdminEdit(){
+    adminEditId=null;adminEditExpected=null;$('adminEditor').hidden=true;
+}
+async function commitAdminEdit(remove=false){
+    if(!canWrite()||!initialized||!adminEditId)return false;
+    const id=adminEditId,expected=adminEditExpected,m=byId[id];
+    const winner=remove?null:$('adminWinnerChoice').value;
+    if(!remove&&!winner){adminMessage('Choisissez le gagnant ou Égalité.');return false;}
+    const issue=adminEditIssue(state,id,expected,winner);
+    if(issue){adminMessage(issue);return false;}
+    const old=state.matches[id];
+    if(remove||old||state.phase==='finished'){
+        const action=remove?'Annuler le résultat':old?'Modifier le résultat':'Ajouter un résultat après clôture';
+        if(!confirm(action+' de '+m.teams.map(short).join(' / ')+' ? Le classement sera recalculé.'))return false;
+    }
+    const ok=await save(s=>applyAdminEdit(s,id,expected,winner,now()));
+    if(ok){closeAdminEdit();renderAdmin();adminMessage('✓ '+m.teams.map(short).join(' / ')+' : '+(remove?'résultat annulé.':'résultat enregistré.'));}
+    return ok;
+}
+function renderAdmin(){
+    const all=Object.keys(state.matches).length;
+    $('adminCount').textContent=initialized?all+' / 24':'— / 24';
+    $('adminRemaining').textContent=!initialized?'Préparation nécessaire':all===24?'✓ Toutes les rencontres enregistrées':(24-all)+' rencontre(s) restante(s)';
+    $('adminProgressBar').style.width=(all/24*100)+'%';
+    $('adminStations').innerHTML=STATIONS.map((n,i)=>{
+        const done=plan.filter(m=>m.s===i&&state.matches[m.id]).length;
+        return '<button type="button" class="adminStationCard secondary" data-admin-station="'+i+'"><span>'+n+'</span><strong>'+done+'/4</strong><div class="bar"><i style="width:'+(done*25)+'%;background:'+(done===4?'#009459':'#007bb6')+'"></i></div><small>'+(done===4?'Terminée':'Voir les rencontres')+'</small></button>';
+    }).join('');
+    $('adminStations').querySelectorAll('[data-admin-station]').forEach(b=>b.onclick=()=>{
+        $('adminStationFilter').value=b.dataset.adminStation;$('adminRoundFilter').value='all';$('adminPendingOnly').checked=false;
+        renderAdminMatches();$('adminMatchList').scrollIntoView({block:'nearest',behavior:'smooth'});
+    });
+    renderAdminMatches();updateAdminControls();
+}
+function renderAdminMatches(){
+    const matches=adminFilteredMatches();
+    $('adminMatchList').innerHTML=matches.map(m=>{
+        const done=state.matches[m.id];
+        return '<div class="adminMatchRow"><div><small>R'+(m.r+1)+' · '+STATIONS[m.s]+'</small><strong>'+m.teams.map(short).join(' contre ')+'</strong><span class="'+(done?'adminDone':'muted')+'">'+(done?(done.winner==='draw'?'✓ Égalité':'✓ '+short(done.winner)+' gagne'):'À enregistrer')+'</span></div><button class="'+(done?'secondary':'')+'" type="button" data-admin-match="'+m.id+'">'+(done?'Modifier':'Saisir')+'</button></div>';
+    }).join('')||'<p class="muted">Aucune rencontre pour ces filtres.</p>';
+    $('adminMatchList').querySelectorAll('[data-admin-match]').forEach(b=>b.onclick=()=>openAdminEdit(b.dataset.adminMatch));
+    updateAdminControls();
+}
+let adminRenderedRound=-1;
+function updateAdminControls(){
+    const p=phase(),ok=canWrite()&&initialized,n=Object.keys(state.matches).length;
+    $('adminConnection').textContent=connected&&loaded?'Firebase connecté':problem?'Connexion à vérifier':'Connexion en cours / hors ligne';
+    $('adminConnection').classList.toggle('online',connected&&loaded);
+    $('adminPhase').textContent=!initialized?'Compétition à préparer':state.phase==='finished'?'Compétition clôturée':p==='finished'?'Temps écoulé':p==='paused'?'Compétition en pause':p==='running'?'Compétition en cours':'Prête pour le départ';
+    $('adminRotation').textContent='Rotation '+(round()+1)+' / 6';
+    $('initRace').hidden=initialized;
+    $('initRace').textContent=legacy?'Préparer (remplacer l’ancienne compétition)':'1. Préparer la compétition';
+    $('startRace').hidden=!initialized||!['ready','paused'].includes(p);
+    $('startRace').textContent=p==='paused'?'▶ Reprendre':'▶ Démarrer les 42 minutes';
+    $('pauseRace').hidden=p!=='running'||!initialized;
+    $('finishRace').hidden=!initialized||state.phase==='finished';
+    $('adminNextStep').textContent=!loaded||!connected?'Vérifiez la connexion Firebase avant de modifier les résultats.':!initialized?'Préparez le championnat une seule fois.':state.phase==='finished'?'Le podium est affiché. Vous pouvez exporter les résultats ou corriger un duel avec confirmation.':p==='finished'?'Le chrono est terminé. Vérifiez les '+(24-n)+' rencontres restantes avant de clôturer.':p==='ready'?'Démarrez le chrono lorsque les équipes sont prêtes. La saisie des résultats est déjà disponible.':n===24?'Toutes les rencontres sont enregistrées : vous pouvez clôturer.':'Suivez les résultats en direct ou saisissez une rencontre manquante.';
+    if($('adminRoundFilter').value==='live'&&adminRenderedRound!==round()){
+        adminRenderedRound=round();
+        renderAdminMatches();
+        return;
+    }
+    $('adminMatchList').querySelectorAll('[data-admin-match]').forEach(b=>b.disabled=!initialized||!jury||writing);
+    if(adminEditId){
+        const existing=state.matches[adminEditId],value=$('adminWinnerChoice').value;
+        const changed=matchSignature(existing)!==adminEditExpected;
+        $('adminSaveResult').disabled=!ok||changed||!value||value===existing?.winner;
+        $('adminRemoveResult').disabled=!ok||changed||!existing;
+        $('adminRemoveResult').hidden=!existing;
+        $('adminEditHint').textContent=changed?'Le résultat a changé sur un autre appareil. Rouvrez le duel.':!value?'Choisissez le gagnant ou Égalité.':value==='draw'?'50 points pour chaque équipe.':'100 points pour le gagnant, 25 points pour l’autre équipe.';
+    }
+}
+$('adminRoundFilter').onchange=()=>{adminRenderedRound=round();renderAdminMatches();};
+$('adminStationFilter').onchange=renderAdminMatches;
+$('adminPendingOnly').onchange=renderAdminMatches;
+$('adminWinnerChoice').onchange=updateAdminControls;
+$('adminEditCancel').onclick=closeAdminEdit;
+$('adminSaveResult').onclick=()=>commitAdminEdit(false);
+$('adminRemoveResult').onclick=()=>commitAdminEdit(true);
+$('adminPrint').onclick=()=>tab('Cards');
+
 
 // LANCEMENT DU SITE
 
