@@ -7,12 +7,13 @@ const className=c=>'4e '+c;
 const team=(c,id)=>c+sport(id).number;
 const f=M.fmt;
 let db,auth,root,state=null,loaded=false,connected=false,offset=0,role='',view='public',loginMode='jury',busy=false,error='',lastState=null,podiumKey='',scoreKeys={},draftKey='',adminEdit=null,adminDraft=null;
-let messageTimer,celebrationTimer,confettiToken=0,queue=[],celebrating=false;
+let messageTimer,celebrationTimer,confettiToken=0,queue=[],celebrating=false,jurySignature='';
 const now=()=>Date.now()+offset;
 const canWrite=()=>connected&&loaded&&!busy&&!!role;
 const attr=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=m=>!m?'En attente':m.status==='done'?'Terminé':m.status==='skipped'?'Annulé':m.status==='running'?(M.remaining(m,now())?'En cours':'Temps écoulé'):m.status==='paused'?'En pause':'À jouer';
 const input=(id,label,value,min=0,max=9999)=>'<label>'+label+'<input id="'+id+'" type="number" inputmode="numeric" min="'+min+'" max="'+max+'" step="1" value="'+attr(value)+'"></label>';
+const scoreField=(id,label,value)=>'<div class="scoreControl">'+input(id,label,value)+'<div class="scoreButtons"><button type="button" class="outline" data-action="score:'+id+':-1" aria-label="Retirer un point">−</button><button type="button" data-action="score:'+id+':1" aria-label="Ajouter un point">+</button></div></div>';
 const buttons=(action,label,cls='')=>'<button data-action="'+action+'" class="'+cls+'">'+label+'</button>';
 const option=(v,l,selected)=>'<option value="'+v+'" '+(v===selected?'selected':'')+'>'+l+'</option>';
 const selectClass=(id,value)=>'<select id="'+id+'">'+M.CLASSES.map(c=>option(c,className(c),value)).join('')+'</select>';
@@ -22,8 +23,8 @@ function setView(v){
  view=v;['public','jury','admin','login'].forEach(k=>$(k).hidden=k!==v);
  if(v!=='public'){document.body.classList.remove('tbi');$('exitTbi').hidden=true;}
  $('logout').hidden=!role;
- if(v==='jury'){draftKey='';renderJury();}
- if(v==='admin'){adminEdit=null;adminDraft=null;renderAdmin();}
+ if(v==='jury'){draftKey='';jurySignature='';renderJury();}
+ if(v==='admin'){adminEdit=null;adminDraft={};renderAdmin();}
  renderPublic();tick();
 }
 function openLogin(mode){loginMode=mode;if(mode==='admin'&&role==='admin'){setView('admin');return;}if(mode==='jury'&&sport(role)){setView('jury');return;}
@@ -79,7 +80,7 @@ function juryChange(id,fn){
  const sid=role,epoch=state?.epoch,m=state?.sports[sid]?.matches[id];
  if(!sport(sid)||!m||state.config.closed||M.nextId(state.sports[sid])!==id)return Promise.resolve(false);
  return transact(root.child('sports/'+sid+'/matches/'+id),v=>{
-  if(!v||v.a!==m.a||v.b!==m.b||v.rev!==m.rev||state?.epoch!==epoch)return 'Le match a été modifié. Vérifiez les nouvelles informations.';
+  if(!v||v.a!==m.a||v.b!==m.b||v.rev!==m.rev||v.epoch!==epoch||state?.epoch!==epoch)return 'Le match a été modifié. Vérifiez les nouvelles informations.';
   const err=fn(v);if(err)return err;v.rev++;return v;
  });
 }
@@ -108,13 +109,17 @@ function renderJury(){
  const el=$('jury'),s=sport(role);if(!s){setView('public');return;}
  if(!state){el.innerHTML='<div class="card"><h1>'+s.name+'</h1><p>En attente de la préparation du championnat.</p></div>';return;}
  const ss=state.sports[s.id],id=M.nextId(ss),m=ss.matches[id],key=state.epoch+'|'+s.id+'|'+id+'|'+m?.a+'|'+m?.b;
- const same=draftKey===key&&$('scoreA');const draftA=same?$('scoreA').value:0,draftB=same?$('scoreB').value:0,duration=same&&$('juryMinutes')?$('juryMinutes').value:m?Math.round(m.duration/60):10;draftKey=key;
+ const signature=JSON.stringify([state.epoch,state.config.closed,ss]);if(signature===jurySignature)return;jurySignature=signature;
+ const focused=document.activeElement?.id;
+ const same=draftKey===key&&$('scoreA');const draftA=same?$('scoreA').value:0,draftB=same?$('scoreB').value:0,duration=same&&$('juryMinutes')?.dataset.edited==='yes'?$('juryMinutes').value:m?Math.round(m.duration/60):10;draftKey=key;
  const next=id?M.IDS.slice(M.IDS.indexOf(id)+1).find(k=>!['done','skipped'].includes(ss.matches[k].status)):null;
  el.innerHTML='<div class="juryTitle"><div><p class="eyebrow">PORTAIL JURY</p><h1>'+s.name+'</h1></div><span class="globalMini">Compétition <b data-global>--:--</b></span></div>'+
  (state.config.closed?'<div class="card"><h2>Compétition clôturée</h2></div>':!m?'<div class="card"><h2>Tous les matchs sont terminés.</h2></div>':'<div class="card juryMatch"><p class="eyebrow">MATCH '+(M.IDS.indexOf(id)+1)+' / 6</p><div class="pair"><div style="--accent:'+M.COLORS[m.a]+'">'+team(m.a,s.id)+'<small>'+className(m.a)+'</small></div><span>CONTRE</span><div style="--accent:'+M.COLORS[m.b]+'">'+team(m.b,s.id)+'<small>'+className(m.b)+'</small></div></div><div class="juryTime"><strong id="juryClock">'+f(M.remaining(m,now()))+'</strong><span id="juryStatus">'+status(m)+'</span></div>'+
  (m.status==='ready'?'<div class="actions">'+input('juryMinutes','Durée du match (min)',duration,1,180)+buttons('jury-start','Démarrer le match')+'</div>':m.status==='running'?buttons('jury-pause','Mettre en pause','outline'):buttons('jury-resume','Reprendre'))+
- '<h2>Score du match</h2><div class="scoreInputs">'+input('scoreA',className(m.a)+' - '+s.unit,draftA)+input('scoreB',className(m.b)+' - '+s.unit,draftB)+'</div>'+buttons('jury-finish','Valider le score et passer au match suivant','full')+'<p class="muted">Les points sont ajoutés au classement après validation.</p></div>')+
+ '<h2>Score du match</h2><div class="scoreInputs">'+scoreField('scoreA',className(m.a)+' - '+s.unit,draftA)+scoreField('scoreB',className(m.b)+' - '+s.unit,draftB)+'</div>'+buttons('jury-finish','Valider le score et passer au match suivant','full')+'<p class="muted">Les points sont ajoutés au classement après validation.</p></div>')+
  '<div class="card nextCard"><h2>Prochain match</h2><strong>'+(next?team(ss.matches[next].a,s.id)+' - '+team(ss.matches[next].b,s.id):'Aucun autre match')+'</strong></div><details class="card"><summary>Planning de '+s.name+'</summary><div class="matchList">'+M.IDS.map((k,i)=>{const x=ss.matches[k];return '<div><span>'+ (i+1)+'. '+team(x.a,s.id)+' - '+team(x.b,s.id)+'</span><b>'+(x.status==='done'?x.scoreA+' - '+x.scoreB:status(x))+'</b></div>';}).join('')+'</div></details>';
+ if(focused&&same&&$(focused))$(focused).focus({preventScroll:true});
+ if($('juryMinutes'))$('juryMinutes').oninput=()=>{$('juryMinutes').dataset.edited='yes';};
  refreshDisabled();
 }
 function timerControls(prefix,t){return '<div class="timerLine"><strong data-timer="'+prefix+'">'+f(M.remaining(t,now()))+'</strong><span>'+status(t)+'</span></div><div class="actions">'+buttons(prefix+'-start',t.status==='paused'?'Reprendre':'Démarrer')+buttons(prefix+'-pause','Pause','outline')+buttons(prefix+'-minus','-1 min','outline')+buttons(prefix+'-plus','+1 min','outline')+'</div><div class="actions">'+input(prefix+'-minutes','Minutes restantes',Math.floor(M.remaining(t,now())/60),0,180)+input(prefix+'-seconds','Secondes',M.remaining(t,now())%60,0,59)+buttons(prefix+'-set','Appliquer le temps')+'</div>';}
@@ -122,7 +127,7 @@ function snapshotAdminDraft(){if(view!=='admin')return;const ids=['global-minute
 function renderAdmin(){
  const el=$('admin');if(role!=='admin'){setView('public');return;}
  if(!state){el.innerHTML='<div class="card"><h1>Administration</h1><p>Préparer les 18 matchs. Les anciennes données restent conservées.</p>'+buttons('initialize','Préparer le championnat')+'</div>';refreshDisabled();return;}
- snapshotAdminDraft();const s=state,c=s.config;
+ const s=state,c=s.config;
  el.innerHTML='<div class="heading"><div><p class="eyebrow">ORGANISATION</p><h1>Administration</h1></div><span class="pill">'+(c.closed?'Clôturé':M.doneCount(s)+' / 18 matchs')+'</span></div><div class="card adminMain"><h2>Chronomètre général</h2>'+timerControls('global',c)+'<div class="actions">'+input('globalDuration','Durée totale (min)',c.duration/60,1,180)+buttons('global-duration','Modifier la durée')+input('defaultDuration','Durée standard des futurs matchs (min)',c.matchDuration/60,1,180)+buttons('default-duration','Appliquer')+'</div></div>'+
  '<div class="heading"><h2>Contrôle des activités</h2><span>Chaque chrono est indépendant</span></div><div class="adminSports">'+M.SPORTS.map(x=>{const ss=s.sports[x.id],id=M.nextId(ss),m=ss.matches[id];return '<div class="card" style="border-top:5px solid '+x.color+'"><h2>'+x.name+'</h2>'+(m?'<p><b>'+team(m.a,x.id)+' - '+team(m.b,x.id)+'</b> · Match '+(M.IDS.indexOf(id)+1)+'</p>'+timerControls(x.id,m):'<p>Tous les matchs terminés.</p>')+'<details><summary>Modifier les matchs et les scores</summary><div class="matchList">'+M.IDS.map((k,i)=>{const q=ss.matches[k];return '<div><span>'+ (i+1)+'. '+team(q.a,x.id)+' - '+team(q.b,x.id)+'<small>'+status(q)+(q.status==='done'?' · '+q.scoreA+' - '+q.scoreB:'')+'</small></span>'+buttons('edit:'+x.id+':'+k,'Modifier','outline')+'</div>';}).join('')+'</div></details></div>';}).join('')+'</div>'+
  '<div id="editor" class="card" '+(adminEdit?'':'hidden')+'></div><div class="card"><h2>Ajustement du classement</h2><p class="muted">Bonus ou retrait indépendant des scores des matchs.</p><div class="actions"><label>Classe<select id="adjustClass">'+M.CLASSES.map(x=>option(x,className(x),'A')).join('')+'</select></label>'+input('adjustDelta','Points à ajouter (+) ou retirer (-)',0,-9999,9999)+buttons('adjust','Appliquer')+'</div><p>'+M.CLASSES.map(x=>className(x)+' : '+(s.adjustments[x]>=0?'+':'')+s.adjustments[x]).join(' · ')+'</p></div>'+
@@ -134,24 +139,27 @@ function renderAdmin(){
 function renderEditor(){const {sid,id}=adminEdit,m=state.sports[sid].matches[id];$('editor').innerHTML='<h2>'+sport(sid).name+' - Match '+(M.IDS.indexOf(id)+1)+'</h2><div class="scoreInputs"><label>Équipe 1'+selectClass('editA',m.a)+'</label><label>Équipe 2'+selectClass('editB',m.b)+'</label>'+input('editScoreA','Score équipe 1',m.scoreA)+input('editScoreB','Score équipe 2',m.scoreB)+input('editDuration','Durée (min)',Math.round(m.duration/60),1,180)+'</div><div class="actions">'+buttons('edit-save','Enregistrer le score')+buttons('edit-pair','Modifier les équipes et la durée','outline')+buttons('edit-reopen','Remettre à jouer','outline')+buttons('edit-skip','Annuler le match','danger')+buttons('edit-close','Fermer','outline')+'</div><p class="muted">Une modification du score remplace les points précédents.</p>';}
 function refreshDisabled(){
  document.querySelectorAll('[data-action]').forEach(b=>{if(['edit-close','export'].includes(b.dataset.action)||b.dataset.action.startsWith('edit:'))return;b.disabled=!canWrite()||!state&&b.dataset.action!=='initialize';});
- if(view==='jury'&&state){const id=M.nextId(state.sports[role]),m=state.sports[role].matches[id];const b=document.querySelector('[data-action="jury-finish"]');if(b)b.disabled=!canWrite()||!m||m.status==='ready'||state.config.closed;}
+ if(view==='jury'&&state&&sport(role)){const id=M.nextId(state.sports[role]),m=state.sports[role].matches[id];const b=document.querySelector('[data-action="jury-finish"]');if(b)b.disabled=!canWrite()||!m||m.status==='ready'||state.config.closed;}
 }
-function resetDraft(){adminDraft=null;}
+function resetDraft(){adminDraft={};}
+$('admin').addEventListener('input',e=>{if(e.target.id){adminDraft??={};adminDraft[e.target.id]=e.target.value;}});
+$('admin').addEventListener('change',e=>{if(e.target.id){adminDraft??={};adminDraft[e.target.id]=e.target.value;}});
 async function handle(action){
  if(action==='initialize'){if(role==='admin'&&confirm('Créer le nouveau championnat ? Les anciens scores ne seront pas importés.'))await transact(root,s=>s?'Une compétition existe déjà.':M.initial(),true);return;}
  if(!state)return;
+ if(action.startsWith('score:')&&view==='jury'){const [,id,delta]=action.split(':');if(['scoreA','scoreB'].includes(id)&&$(id))$(id).value=String(Math.max(0,Math.min(9999,(Number($(id).value)||0)+Number(delta))));return;}
  if(action.startsWith('jury-')){
   const id=M.nextId(state.sports[role]);if(!id)return;const m=state.sports[role].matches[id];
   if(action==='jury-start'){const n=number('juryMinutes');if(!M.integer(n,1,180))return notify('Durée entre 1 et 180 minutes.',true);await juryChange(id,v=>{if(v.status!=='ready')return 'Match déjà démarré.';v.duration=n*60;v.remaining=v.duration;return M.start(v,now());});}
   if(action==='jury-pause')await juryChange(id,v=>M.pause(v,now()));
   if(action==='jury-resume')await juryChange(id,v=>M.start(v,now()));
-  if(action==='jury-finish'){const a=number('scoreA'),b=number('scoreB');if(!M.integer(a,0,9999)||!M.integer(b,0,9999))return notify('Saisissez deux scores valides.',true);if(M.remaining(m,now())>0&&!confirm('Valider avant la fin du chronomètre ?'))return;await juryChange(id,v=>v.status==='ready'?'Démarrez le match d’abord.':M.finish(v,a,b));}
+  if(action==='jury-finish'){const a=number('scoreA'),b=number('scoreB');if(!M.integer(a,0,9999)||!M.integer(b,0,9999))return notify('Saisissez deux scores valides.',true);if(!confirm('Valider '+className(m.a)+' '+a+' - '+b+' '+className(m.b)+' ?'+(M.remaining(m,now())>0?' Le chronomètre n’est pas terminé.':'')))return;await juryChange(id,v=>v.status==='ready'?'Démarrez le match d’abord.':M.finish(v,a,b));}
   return;
  }
  if(role!=='admin')return;
- if(action.startsWith('edit:')){const [,sid,id]=action.split(':');adminEdit={sid,id};adminDraft=null;renderEditor();$('editor').hidden=false;$('editor').scrollIntoView({block:'nearest',behavior:'smooth'});refreshDisabled();return;}
+ if(action.startsWith('edit:')){const [,sid,id]=action.split(':');adminEdit={sid,id,rev:state.sports[sid].matches[id].rev};adminDraft={};renderEditor();$('editor').hidden=false;$('editor').scrollIntoView({block:'nearest',behavior:'smooth'});refreshDisabled();return;}
  if(action==='edit-close'){adminEdit=null;adminDraft=null;$('editor').hidden=true;return;}
- if(action.startsWith('edit-')&&adminEdit){const {sid,id}=adminEdit,a=$('editA').value,b=$('editB').value,sa=number('editScoreA'),sb=number('editScoreB'),d=number('editDuration'),before=state.sports[sid].matches[id].rev;
+ if(action.startsWith('edit-')&&adminEdit){const {sid,id}=adminEdit,a=$('editA').value,b=$('editB').value,sa=number('editScoreA'),sb=number('editScoreB'),d=number('editDuration'),before=adminEdit.rev;
   if(!confirm('Confirmer la modification de ce match ?'))return;
   const ok=await adminChange(s=>{const m=s.sports[sid].matches[id];if(m.rev!==before)return 'Le résultat a changé. Rouvrez le match.';
    if(action==='edit-save'){const err=M.finish(m,sa,sb);if(err)return err;}
@@ -170,7 +178,7 @@ async function handle(action){
  }
  if(action==='podium-hide'){await adminChange(s=>{s.config.podiumAt=0;});return;}
  if(action==='reopen'){await adminChange(s=>{s.config.closed=false;s.config.podiumAt=0;});return;}
- if(action==='reset'){if(confirm('Effacer les 18 nouveaux scores et revenir au planning initial ?')&&confirm('Confirmez la réinitialisation définitive.'))await adminChange(s=>{const fresh=M.initial();fresh.epoch=Math.max(s.epoch+1,Date.now());Object.assign(s,fresh);});return;}
+ if(action==='reset'){if(confirm('Effacer les 18 nouveaux scores et revenir au planning initial ?')&&confirm('Confirmez la réinitialisation définitive.'))await adminChange(s=>{const fresh=M.initial();fresh.epoch=Math.max(s.epoch+1,Date.now());for(const x of M.SPORTS)for(const id of M.IDS)fresh.sports[x.id].matches[id].epoch=fresh.epoch;Object.assign(s,fresh);});return;}
  if(action==='export'){const rows=[['Sport','Match','Classe 1','Classe 2','Score 1','Score 2','Statut']];for(const x of M.SPORTS)M.IDS.forEach((id,i)=>{const m=state.sports[x.id].matches[id];rows.push([x.name,i+1,m.a,m.b,m.scoreA,m.scoreB,m.status]);});rows.push([],['Classe','Ajustement','Total'],...M.totals(state).map(x=>[x.c,state.adjustments[x.c],x.points]));const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='CPF-QR-QUEST-resultats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
  const [sid,cmd]=action.split('-');if(sid!=='global'&&!sport(sid))return;
  const id=sid==='global'?null:M.nextId(state.sports[sid]);if(sid!=='global'&&!id)return;

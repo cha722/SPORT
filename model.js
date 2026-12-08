@@ -10,9 +10,9 @@ const integer=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const copy=x=>JSON.parse(JSON.stringify(x));
 const timer=(duration=600)=>({duration,remaining:duration,endAt:0,status:'ready'});
 function initial(){
- const sports={};
- SPORTS.forEach(s=>{const matches={};PAIRS.forEach(([a,b],i)=>matches[IDS[i]]={a,b,...timer(),scoreA:0,scoreB:0,rev:0});sports[s.id]={matches};});
- return {version:2,epoch:Date.now(),config:{...timer(3600),matchDuration:600,closed:false,podiumAt:0},sports,adjustments:{A:0,B:0,C:0,D:0}};
+ const sports={},epoch=Date.now();
+ SPORTS.forEach(s=>{const matches={};PAIRS.forEach(([a,b],i)=>matches[IDS[i]]={a,b,...timer(),scoreA:0,scoreB:0,rev:0,epoch});sports[s.id]={matches};});
+ return {version:2,epoch,config:{...timer(3600),matchDuration:600,closed:false,podiumAt:0},sports,adjustments:{A:0,B:0,C:0,D:0}};
 }
 function remaining(t,now){return t.status==='running'?Math.max(0,Math.min(t.duration,Math.ceil((t.endAt-now)/1000))):Math.max(0,t.remaining);}
 function start(t,now){if(!['ready','paused'].includes(t.status)||remaining(t,now)<=0)return 'Chronomètre indisponible.';t.status='running';t.endAt=now+t.remaining*1000;return '';}
