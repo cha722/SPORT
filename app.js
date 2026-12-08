@@ -277,10 +277,9 @@ function statusText() {
 
 function sync() {
     const t = statusText();
-
-    $('syncLabel').textContent = t;
-    $('publicNotice').textContent =
-        t + ' · Résultats partagés en direct.';
+    $('syncLabel').textContent=connected&&loaded&&!problem?'Synchronisé':!connected?'Hors ligne':'Synchronisation';
+    $('publicNotice').textContent=problem||(!connected?'Connexion indisponible. Les derniers résultats reçus restent affichés.':'');
+    $('publicNotice').hidden=!$('publicNotice').textContent;
 
     $('adminNotice').textContent = t;
 }
@@ -705,7 +704,7 @@ function renderScoreCards(ranks,played){
         if(!card){
             card=document.createElement('article');
             card.className='card scoreCard';card.dataset.scoreClass=s.c;
-            card.innerHTML='<div class="rank scoreCardHeader"><span class="medal"></span><span class="classSwatch" aria-hidden="true"></span><div class="scoreClassName"><h3></h3><span class="scoreGames"></span></div></div><div class="scoreCardMiddle"><span class="scoreRankStatus"></span><div class="bar scoreCompareBar" aria-hidden="true"><i></i></div></div><div class="score"><span class="scoreValue"></span><small>PTS</small></div>';
+            card.innerHTML='<div class="rank scoreCardHeader"><span class="medal"></span><div class="scoreClassName"><h3></h3><span class="scoreGames"></span></div><span class="scoreRankStatus"></span></div><div class="score"><span class="scoreValue"></span><small>POINTS</small></div><div class="scoreCardMiddle"><div class="bar scoreCompareBar" aria-hidden="true"><i></i></div></div>';
             root.appendChild(card);
         }
         const order=scoreRank(ranks,s,played&&initialized);

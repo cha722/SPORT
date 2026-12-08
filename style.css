@@ -1573,81 +1573,95 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(prefers-reduced-motion:reduce){#tbiConfetti{display:none!important}html{scroll-behavior:auto}button,#ranks .scoreCompareBar i{transition:none!important}}
 
 
-/* Arena scoreboard - compact broadcast-style layout */
-#public{--arena-bg:#0a182a;--arena-panel:#14273d;--arena-text:#f4f8ff;--arena-muted:#a5bad1;--arena-line:#29425c;color:var(--arena-text);background:var(--arena-bg);padding:clamp(15px,2vw,28px);border-radius:24px;box-shadow:0 14px 45px #06182b20}
-body.tbi{background:#0a182a}
-.tbi .wrap{max-width:1800px;padding:12px 20px}
-.tbi #public{padding:0;border-radius:0;box-shadow:none}
-#public .hero{display:flex;flex-wrap:nowrap;gap:16px;justify-content:space-between;background:#14273d;border:1px solid var(--arena-line);border-radius:16px;box-shadow:none;padding:18px 24px;overflow:hidden}
-#public .colorstripe{height:4px}
-.arenaBrand{display:flex;align-items:center;gap:18px;min-width:0}
-.arenaLogo{display:block;flex-shrink:0;width:clamp(90px,10vw,155px);height:64px;object-fit:contain;padding:7px;background:white;border-radius:9px}
-#public .hero .eyebrow{font-size:10px;letter-spacing:2px;color:#aac8df;line-height:1.3}
-#public .hero h1{font-size:clamp(28px,3.1vw,48px);letter-spacing:-.04em;line-height:1.1;margin:5px 0;font-weight:900;white-space:normal;color:#fff}
-#public .hero p{font-size:clamp(11px,1vw,14px);margin:5px 0 0;color:var(--arena-muted)}
-#public .clock{border-left:1px solid var(--arena-line);padding:0 0 0 20px;min-width:200px;flex-shrink:0}
-.arenaClockTitle{display:block;font-size:10px;letter-spacing:2px;font-weight:850;color:#a5bad1}
-#public .clock strong{font-size:clamp(45px,5.2vw,80px);letter-spacing:-.06em;color:#fff;font-weight:850;line-height:1.02}
-#public .clock div{font-size:10px;letter-spacing:.4px;color:#a5bad1;margin-top:4px;max-width:260px}
-#public .arenaHeading{margin:18px 0 10px;gap:12px}
-#public .arenaHeading h2{font-size:clamp(23px,2.5vw,34px);font-weight:850;letter-spacing:-.035em;color:white}
-.arenaHeading h2 span{font-weight:500;color:#adc2d8}
-#public .pill{background:#243c55;color:#d7e9fb;font-size:12px}
-#public .pill.live{background:#104237;color:#93f3c3}
-.arenaColumns{display:grid;grid-template-columns:minmax(200px,1fr) minmax(120px,1.1fr) minmax(140px,.8fr);gap:18px;padding:0 18px 5px;color:var(--arena-muted);font-size:10px;font-weight:800;letter-spacing:1.2px}
-.arenaColumns span:last-child{text-align:right}
-#public #ranks{display:grid;grid-template-columns:1fr;gap:8px}
-#public #ranks .scoreCard{display:grid;grid-template-columns:minmax(200px,1fr) minmax(120px,1.1fr) minmax(140px,.8fr);align-items:center;gap:18px;min-height:0;margin:0;padding:12px 18px;border:1px solid #30475f;border-left:5px solid var(--class-color);border-radius:12px;box-shadow:none;background:#14273d;overflow:visible}
-#public #ranks .scoreCard[data-place="1"]{background:linear-gradient(105deg,#1a3049,#182a40);border-color:#546b7c;border-left-color:var(--class-color)}
-#public #ranks .scoreCardHeader{gap:12px;min-width:0;flex-wrap:nowrap}
-#public #ranks .scoreCard .medal{width:38px;height:38px;background:#253d56;color:#e4f1fd;border-radius:8px;font-size:21px;font-weight:850}
-#public #ranks .scoreCard[data-place="1"] .medal{background:#ffcf52;color:#332400}
-#public #ranks .scoreCard[data-place="2"] .medal{background:#d5e0ea;color:#243b50}
-#public #ranks .scoreCard[data-place="3"] .medal{background:#d9a579;color:#3d2518}
-.classSwatch{width:9px;height:34px;border-radius:4px;flex-shrink:0;background:var(--class-color)}
-#public #ranks .scoreCard h3{font-size:clamp(25px,2.5vw,40px);color:#f5f9ff;line-height:1.05;margin:0;font-weight:850;letter-spacing:-.035em}
-#public #ranks .scoreGames{display:block;color:var(--arena-muted);font-size:12px;margin-top:4px;font-weight:600}
-.scoreCardMiddle{display:grid;gap:9px;min-width:0;align-content:center}
-#public #ranks .scoreRankStatus{font-size:12px;font-weight:750;text-align:left;color:#c6d9ed;min-height:16px}
-#public #ranks .scoreRankStatus[data-status="empty"]{visibility:hidden}
-#public #ranks .scoreCard[data-place="1"] .scoreRankStatus{color:#ffda77}
-#public #ranks .scoreCompareBar{height:9px;background:#294159;margin:0;border-radius:5px}
-#public #ranks .scoreCompareBar i{background:var(--class-color);border-radius:5px}
-#public #ranks .scoreCard .score{justify-content:flex-end;align-items:baseline;flex-wrap:nowrap;gap:9px;margin:0;line-height:1;font-size:clamp(39px,4.2vw,72px);color:white;font-weight:850;letter-spacing:-.05em}
-#public #ranks .scoreCard .scoreValue{letter-spacing:-.05em}
-#public #ranks .scoreCard .score small{color:var(--arena-muted);font-size:12px;font-weight:800;letter-spacing:1px}
-#public #ranks .gainBadge{top:5px;bottom:auto;right:18px;transform:none;background:#ffdf6e;color:#253240;border:0;padding:5px 10px;font-size:18px;box-shadow:0 3px 14px #0004}
-#public #ranks .scorePulse{animation:arenaPointPulse 1.8s ease-out}
-@keyframes arenaPointPulse{0%,100%{box-shadow:none}20%{box-shadow:inset 0 0 0 2px #ffdf6e,0 0 20px #ffcf1650}}
-.arenaLast{display:grid;grid-template-columns:minmax(140px,.75fr) minmax(140px,1.15fr) minmax(150px,1fr);align-items:center;gap:14px;margin-top:12px;background:#112239;border:1px solid var(--arena-line);border-radius:12px;padding:11px 15px}
-.arenaLastLabel{display:grid;grid-template-columns:8px 1fr;column-gap:8px;row-gap:3px;align-items:center;font-size:10px;letter-spacing:1px;color:var(--arena-muted);font-weight:800}
-.arenaLastLabel small{grid-column:2;font-size:12px;letter-spacing:0;color:#edf7ff}
-.arenaLiveDot{height:7px;width:7px;background:#58d4a1;border-radius:50%}
-.arenaLastMatch{display:grid;gap:3px;min-width:0}
-.arenaLastMatch strong{font-size:17px;line-height:1.2}
-.arenaLastMatch>span{font-size:12px;color:#a5bad1}
-#arenaLastPoints{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-#arenaLastPoints>span{padding:7px 10px;background:#20354d;border-left:3px solid var(--gain-color);border-radius:6px;white-space:nowrap;font-size:12px;font-weight:750}
-#arenaLastPoints b{color:#ffe074;font-size:18px;margin-left:5px}
-#public .metrics{gap:8px;margin-top:10px}
-#public .metric{display:flex;align-items:center;justify-content:space-between;gap:7px;background:#14273d;border:1px solid var(--arena-line);border-radius:10px;padding:10px 14px}
-#public .metric b{color:#fff;font-size:22px;font-weight:850;white-space:nowrap}
-#public .metric span{color:var(--arena-muted);font-size:11px;text-align:right}
-.arenaDetails{margin-top:12px}
-.arenaDetails summary{color:#a5bad1;font-weight:700;font-size:12px;cursor:pointer;padding:6px 0}
-#public .arenaDetails .sectionhead h2{color:#f4f8ff}
-#public .arenaDetails .muted,#public .arenaDetails .notice{color:var(--arena-muted)}
-#public .arenaDetails .card,#public .arenaDetails .stationbox{background:#14273d;border-color:var(--arena-line);color:#eef7ff;box-shadow:none}
-#public .arenaDetails .scheduleGrid>div{background:#20364e;color:#edf7ff;border-color:#30475f}
-#public .arenaDetails .scheduleGrid small,#public .arenaDetails .feed li span{color:#a5bad1}
-#public .arenaDetails .scheduleGrid strong,#public .arenaDetails .stationbox b,#public .arenaDetails .feed li b{color:#fff}
-#public .arenaDetails .bar{background:#294159}
-.tbi #public .hero{padding:14px 22px}
-.tbi #public .scoreCard{min-height:0}
-.tbi #public .arenaHeading{margin-top:14px}
-.tbi .exit{background:#20354d;color:#d9eaff;border:1px solid #405973;font-size:11px;padding:6px 10px;min-height:30px}
-.tbi .publicCelebration{bottom:20px;background:#10243a;border:1px solid #49627d;box-shadow:0 18px 60px #0008}
-@media(min-width:1200px) and (min-height:900px){.tbi #public #ranks .scoreCard{padding:16px 22px}.tbi #public .hero{padding:19px 24px}.tbi #public #ranks .scoreCard .score{font-size:clamp(50px,4.6vw,86px)}}
-@media(max-width:800px){#public{padding:12px;border-radius:14px}.tbi .wrap{padding:10px}#public .hero,.tbi #public .hero{padding:12px;gap:8px}.arenaBrand{gap:8px}.arenaLogo{width:68px;height:42px;padding:4px}#public .hero h1{font-size:24px}#public .hero .eyebrow{font-size:8px;letter-spacing:.8px}#public .clock{min-width:120px;padding-left:9px}#public .clock strong{font-size:39px}#public .clock div{font-size:9px;max-width:130px}.arenaClockTitle{font-size:8px;letter-spacing:.5px}.arenaColumns,#public #ranks .scoreCard{grid-template-columns:minmax(105px,1fr) minmax(60px,.75fr) minmax(85px,.8fr);gap:8px}.arenaColumns{padding:0 10px 4px;font-size:8px;letter-spacing:0}#public #ranks .scoreCard{padding:10px;border-left-width:4px}#public #ranks .scoreCardHeader{gap:6px}#public #ranks .scoreCard .medal{width:29px;height:29px;font-size:16px}.classSwatch{width:5px;height:26px}#public #ranks .scoreCard h3{font-size:23px}#public #ranks .scoreGames{font-size:10px}#public #ranks .scoreCard .score{font-size:34px;gap:4px}#public #ranks .scoreCard .score small{font-size:9px;letter-spacing:0}#public #ranks .scoreRankStatus{font-size:10px}#public #ranks .scoreCompareBar{height:6px}.arenaLast{grid-template-columns:1fr 1fr;gap:8px}#arenaLastPoints{grid-column:1/-1;justify-content:flex-start}#public .metric{flex-direction:column;align-items:flex-start;padding:9px}#public .metric b{font-size:19px}#public .metric span{text-align:left;font-size:10px}}
-@media(max-width:430px){.arenaLogo{display:none}#public .hero h1{font-size:21px}#public .hero p{font-size:10px}.arenaColumns{grid-template-columns:1fr 100px}.arenaColumns span:nth-child(2){display:none}#public #ranks .scoreCard{grid-template-columns:minmax(0,1fr) 100px;row-gap:5px}#public #ranks .scoreCardMiddle{grid-row:2;grid-column:1/-1;display:flex;align-items:center;gap:8px}#public #ranks .scoreRankStatus{min-width:58px;min-height:0}#public #ranks .scoreRankStatus[data-status="empty"]{display:none}#public #ranks .scoreCompareBar{flex:1}#public #ranks .scoreCard .score{grid-row:1;grid-column:2}#public #ranks .classSwatch{display:none}#public #ranks .scoreCard .score{font-size:30px}}
+
+/* CPF - identité visuelle du championnat */
+:root{--cpf-blue:#007bb6;--cpf-green:#009459;--cpf-orange:#f15b2b;--cpf-yellow:#ffcf16;--cpf-ink:#104967;--cpf-muted:#526e80;--cpf-line:#dce8ef;--cpf-bg:#f4f8fb}
+body,body.tbi{background:var(--cpf-bg);color:var(--cpf-ink)}
+#public{color:var(--cpf-ink)}
+.tbi .wrap{max-width:1640px;padding:14px 26px}
+#public .hero,.tbi #public .hero{background:#fff;color:var(--cpf-ink);border:1px solid var(--cpf-line);border-radius:16px;padding:18px 23px;box-shadow:0 4px 16px #10496709;gap:18px;flex-wrap:nowrap}
+#public .colorstripe{height:5px}
+.arenaBrand{display:flex;align-items:center;gap:22px;min-width:0}
+.arenaLogo{width:clamp(125px,19vw,280px);height:auto;max-height:85px;object-fit:contain;flex-shrink:0}
+#public .hero .eyebrow{color:var(--cpf-muted);font-size:10px;letter-spacing:1.1px;line-height:1.4}
+#public .hero h1{color:var(--cpf-blue);font-size:clamp(28px,3vw,49px);letter-spacing:-.045em;margin:5px 0;line-height:1.05;font-weight:850}
+#public .hero p{color:var(--cpf-muted);font-size:clamp(11px,1.05vw,15px);margin:6px 0 0}
+#public .clock{padding:8px 14px;border-left:1px solid var(--cpf-line);min-width:200px;flex-shrink:0}
+.arenaClockTitle{font-size:10px;letter-spacing:1.5px;font-weight:750;color:var(--cpf-muted)}
+#public .clock strong,.tbi #public .clock strong{font-size:clamp(44px,5vw,76px);color:var(--cpf-blue);letter-spacing:-.055em;font-weight:850;line-height:1.05}
+#public .clock div{color:var(--cpf-muted);font-size:10px;letter-spacing:.25px;max-width:260px;margin:4px auto 0}
+#public .arenaHeading{margin:18px 0 10px}
+#public .arenaHeading h2{font-size:clamp(23px,2.4vw,32px);font-weight:850;letter-spacing:-.035em;color:var(--cpf-ink)}
+.arenaHeading h2 span{font-weight:500;color:var(--cpf-muted)}
+#public .pill{background:#e6f1f8;color:#215b7d}
+#public .pill.live{background:#e1f5e9;color:#00683b}
+#public #ranks,.tbi #public #ranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#public #ranks .scoreCard{--accent:#007bb6;--tint:#e9f5fc;--shade:#006b9d;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 15px;min-height:0;padding:19px 20px 15px;border:1px solid var(--cpf-line);border-left:6px solid var(--accent);border-top:1px solid var(--cpf-line);border-radius:14px;background:linear-gradient(110deg,#fff 42%,var(--tint));box-shadow:0 3px 12px #10496707}
+#public #ranks .scoreCard[data-score-class="4B"]{--accent:#f15b2b;--tint:#fff1e9;--shade:#b83c13}
+#public #ranks .scoreCard[data-score-class="4C"]{--accent:#009459;--tint:#e9f7ef;--shade:#007145}
+#public #ranks .scoreCard[data-score-class="4D"]{--accent:#ffcf16;--tint:#fff8dc;--shade:#8a6800}
+#public #ranks .scoreCard[data-place="1"]{border-color:#dce8ef;border-left-color:var(--accent)}
+#public #ranks .scoreCardHeader{display:flex;align-items:center;flex-wrap:nowrap;gap:11px;min-width:0;grid-column:1/-1;grid-row:1}
+#public #ranks .scoreCard .medal{width:37px;height:37px;flex-shrink:0;border-radius:8px;background:#edf3f7;color:#38576a;font-size:20px;font-weight:800}
+#public #ranks .scoreCard[data-place="1"] .medal{background:#ffdf70;color:#5d4300}
+#public #ranks .scoreCard[data-place="2"] .medal{background:#e2e9ef;color:#40586b}
+#public #ranks .scoreCard[data-place="3"] .medal{background:#f2d9c3;color:#794b27}
+#public #ranks .scoreClassName{flex:1;min-width:0}
+#public #ranks .scoreCard h3{color:var(--shade);font-size:clamp(25px,2.5vw,39px);margin:0;font-weight:850;letter-spacing:-.035em;line-height:1.05}
+#public #ranks .scoreGames{font-size:12px;display:block;color:var(--cpf-muted);margin-top:3px;font-weight:550}
+#public #ranks .scoreRankStatus{color:var(--shade);background:#ffffffb0;border:1px solid var(--cpf-line);border-radius:6px;padding:5px 8px;font-size:11px;font-weight:750;text-align:center;white-space:nowrap}
+#public #ranks .scoreRankStatus[data-status="empty"]{display:none}
+#public #ranks .scoreCard .score{grid-column:1/-1;grid-row:2;justify-content:space-between;align-items:baseline;gap:12px;margin:0;color:var(--shade);font-size:clamp(45px,5vw,78px);font-weight:850;line-height:1;letter-spacing:-.045em;flex-wrap:nowrap}
+#public #ranks .scoreCard .score small{color:var(--cpf-muted);font-size:11px;letter-spacing:1.2px;font-weight:750}
+#public #ranks .scoreCardMiddle{grid-column:1/-1;grid-row:3}
+#public #ranks .scoreCompareBar{height:7px;background:#dce5eb;margin:0;border-radius:5px}
+#public #ranks .scoreCompareBar i{background:var(--accent);border-radius:5px}
+#public #ranks .gainBadge{top:auto;bottom:27px;right:14px;background:var(--shade);color:#fff;border:2px solid white;box-shadow:0 3px 12px #10496725;font-size:clamp(16px,1.7vw,25px)}
+#public #ranks .scorePulse{animation:cpfLightPulse 1.8s ease-out}
+@keyframes cpfLightPulse{0%,100%{box-shadow:0 3px 12px #10496707}20%{box-shadow:0 0 0 3px var(--accent),0 4px 18px #10496722}}
+.arenaLast{display:grid;grid-template-columns:minmax(135px,.8fr) minmax(130px,1fr) minmax(140px,1fr);align-items:center;gap:12px;margin-top:12px;background:#fff;border:1px solid var(--cpf-line);border-radius:12px;padding:11px 15px}
+.arenaLastLabel{display:grid;grid-template-columns:8px 1fr;gap:3px 7px;align-items:center;color:var(--cpf-muted);font-size:10px;font-weight:750;letter-spacing:.6px}
+.arenaLastLabel small{grid-column:2;color:var(--cpf-ink);font-size:12px;letter-spacing:0}
+.arenaLiveDot{width:7px;height:7px;border-radius:50%;background:var(--cpf-green)}
+.arenaLastMatch{display:grid;gap:3px;min-width:0}.arenaLastMatch strong{font-size:16px}.arenaLastMatch span{font-size:12px;color:var(--cpf-muted)}
+#arenaLastPoints{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+#arenaLastPoints>span{background:#f0f6fa;color:var(--cpf-ink);border-left:3px solid var(--gain-color);border-radius:6px;padding:6px 9px;white-space:nowrap;font-size:12px;font-weight:700}
+#arenaLastPoints b{color:var(--cpf-ink);font-size:18px;margin-left:4px}
+#public .metrics{gap:8px;margin-top:9px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#public .metric{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 13px;background:#fff;border:1px solid var(--cpf-line);border-radius:10px;box-shadow:none}
+#public .metric b{font-size:22px;color:var(--cpf-blue);white-space:nowrap}
+#public .metric span{font-size:11px;color:var(--cpf-muted);text-align:right}
+.arenaDetails{margin-top:9px}.arenaDetails summary{font-size:12px;font-weight:700;color:var(--cpf-blue);cursor:pointer;padding:5px 0}
+#public .arenaDetails .card,#public .arenaDetails .stationbox{background:white;border-color:var(--cpf-line);box-shadow:none}
+#public .arenaDetails .sectionhead h2{color:var(--cpf-ink)}
+.tbi .exit{background:white;border:1px solid var(--cpf-line);color:var(--cpf-blue);font-size:11px;min-height:30px;padding:6px 10px}
+/* Celebration and podium - same light visual identity */
+.scoreCelebration,.tbi .publicCelebration{background:#fff;color:var(--cpf-ink);border:1px solid var(--cpf-line);border-top:5px solid var(--cpf-blue);box-shadow:0 10px 45px #10496730}
+.celebrateCaption{color:var(--cpf-blue)}.celebrateTitle{color:var(--cpf-ink)}
+.celebrateScores>div.celebrateTeam{background:#f1f6fa;border:1px solid var(--cpf-line);border-top:4px solid var(--team-color);color:var(--cpf-ink)}
+.celebrateTeamName small{color:var(--cpf-muted)}
+.celebrateScores .celebrateTeam b{color:var(--cpf-blue);text-shadow:none}
+.celebrateScores .celebrateWinner{background:#fff7d9;border-color:#f3dea0;border-top-color:#ffcf16}
+.celebrateScores .celebrateWinner b,.celebrateScores .celebrateWinner .celebrateTeamName small{color:#896300;text-shadow:none}
+#podiumScreen{background:radial-gradient(ellipse at top,#fff 0%,#f3f9fd 65%,#e6f1f8 100%);color:var(--cpf-ink)}
+.podiumBrand{color:var(--cpf-blue)}.podiumBrand img{width:clamp(130px,22vw,280px);max-height:80px}
+.podiumKicker,.podiumIntro p,#podiumFourth{color:var(--cpf-muted)}
+.podiumIntro h1{color:var(--cpf-blue)}
+.podiumIdentity strong{color:var(--cpf-ink);text-shadow:none}.podiumIdentity span{color:var(--cpf-muted)}
+.podiumIdentity .podiumMystery,.podiumMystery{color:#88a9c0}
+.podiumPlace.waiting .podiumBlock{background:#e0ebf2;color:#7492a7}
+.podiumBlock{box-shadow:inset 0 2px 0 #fff8,0 8px 20px #10496714}
+.podiumStars{color:var(--metalDark);text-shadow:none}
+.podiumPlace.revealed .podiumStars{text-shadow:0 0 16px #ffdf6350}
+#podiumScreen .place1 .podiumBlock{background:linear-gradient(145deg,#ffe78d,#ffcf16)}
+.adminHero{background:#fff;color:var(--cpf-ink);border:1px solid var(--cpf-line);border-top:5px solid var(--cpf-blue);box-shadow:0 4px 16px #10496709}
+.adminHero h2{color:var(--cpf-ink)}.adminHero .eyebrow,.adminHero .muted,.adminHelp{color:var(--cpf-muted)}
+.adminTimer,.adminCount{background:#eef6fc;border:1px solid var(--cpf-line)}
+.adminTimer>span,.adminCount>span,.adminCount>small{color:var(--cpf-muted)}
+#adminClock,#adminCount{color:var(--cpf-blue)}.adminCount .bar{background:#dce8ef}.adminCount .bar i{background:var(--cpf-green)}
+.adminConnection{background:#e7f0f7;color:var(--cpf-ink)}.adminConnection.online{background:#dcfce7;color:#166534}
+.adminPrimaryActions .secondary{background:#edf5fa;color:var(--cpf-ink)}
+@media(min-width:1000px) and (max-height:800px){.tbi .wrap{padding:9px 20px}.tbi #public .hero{padding:10px 18px}.tbi #public .arenaHeading{margin:12px 0 8px}.tbi #public #ranks .scoreCard{padding:12px 18px 11px;gap:8px}.tbi #public #ranks .scoreCard .score{font-size:clamp(43px,4.2vw,64px)}.tbi .arenaLast{margin-top:8px;padding:8px 12px}.tbi #public .metrics{margin-top:7px}}
+@media(max-width:800px){.tbi .wrap{padding:10px}.arenaBrand{gap:10px}.arenaLogo{width:clamp(75px,16vw,125px)}#public .hero,.tbi #public .hero{padding:12px;gap:10px}#public .hero h1{font-size:27px}#public .hero .eyebrow{font-size:8px}#public .clock{min-width:120px;padding:4px 8px}#public .clock strong,.tbi #public .clock strong{font-size:41px}#public .clock div{font-size:9px;max-width:135px}#public #ranks .scoreCard{padding:12px 11px;gap:9px;border-left-width:4px}#public #ranks .scoreCardHeader{gap:7px}#public #ranks .scoreCard .medal{width:30px;height:30px;font-size:16px}#public #ranks .scoreCard h3{font-size:25px}#public #ranks .scoreGames{font-size:10px}#public #ranks .scoreRankStatus{font-size:9px;padding:3px 5px}#public #ranks .scoreCard .score{font-size:clamp(38px,7vw,54px);gap:6px}#public #ranks .scoreCard .score small{font-size:9px;letter-spacing:0}.arenaLast{grid-template-columns:1fr 1fr;gap:7px}#arenaLastPoints{grid-column:1/-1;justify-content:flex-start}#public .metric{flex-direction:column;align-items:flex-start;padding:9px}#public .metric span{text-align:left;font-size:10px}}
+@media(max-width:480px){#public .hero,.tbi #public .hero{flex-wrap:wrap}.arenaBrand{width:100%}.arenaLogo{width:110px}#public .clock{width:100%;border-left:0;border-top:1px solid var(--cpf-line);padding:7px 0 0;display:flex;align-items:center;justify-content:space-between;gap:5px}#public .clock strong,.tbi #public .clock strong{font-size:38px}#public .clock div{margin:0;max-width:110px}.arenaClockTitle{font-size:9px;letter-spacing:.4px}#public #ranks,.tbi #public #ranks{gap:7px}#public #ranks .scoreCardHeader{flex-wrap:wrap}#public #ranks .scoreRankStatus{flex-basis:auto}#public #ranks .scoreCard .score{font-size:clamp(28px,9vw,43px)}#public #ranks .scoreCard .score small{font-size:8px}#public #ranks .scoreCard h3{font-size:22px}#public #ranks .scoreGames{font-size:9px}}
 @media(prefers-reduced-motion:reduce){#public #ranks .scorePulse{animation:none!important}}
