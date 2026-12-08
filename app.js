@@ -17,7 +17,7 @@ const input=(id,label,value,min=0,max=9999)=>'<label>'+label+'<input id="'+id+'"
 const scoreField=(id,label,value)=>'<div class="scoreControl">'+input(id,label,value)+'<div class="scoreButtons"><button type="button" class="outline" data-action="score:'+id+':-1" aria-label="Retirer un point">−</button><button type="button" data-action="score:'+id+':1" aria-label="Ajouter un point">+</button></div></div>';
 const buttons=(action,label,cls='')=>'<button data-action="'+action+'" class="'+cls+'">'+label+'</button>';
 const option=(v,l,selected)=>'<option value="'+v+'" '+(v===selected?'selected':'')+'>'+l+'</option>';
-const selectClass=(id,value)=>'<select id="'+id+'">'+M.CLASSES.map(c=>option(c,className(c),value)).join('')+'</select>';
+const selectClass=(id,value)=>'<div class="classChoices" role="group" aria-label="Choisir une classe"><input type="hidden" id="'+id+'" value="'+value+'">'+M.CLASSES.map(c=>'<label class="classChoice" style="--choice:'+M.COLORS[c]+'"><input type="radio" name="choice-'+id+'" data-class-target="'+id+'" value="'+c+'" '+(c===value?'checked':'')+'><span>'+className(c)+'</span></label>').join('')+'</div>';
 const number=id=>{const x=$(id);return x&&x.value.trim()!==''?Number(x.value):NaN;};
 function notify(text,bad=false){clearTimeout(messageTimer);$('message').textContent=text;$('message').className=bad?'bad':'good';$('message').hidden=false;messageTimer=setTimeout(()=>$('message').hidden=true,6500);}
 function setView(v){
@@ -31,20 +31,33 @@ function setView(v){
 function openLogin(mode){loginMode=mode;if(mode==='admin'&&role==='admin'){setView('admin');return;}if(mode==='jury'&&sport(role)){setView('jury');return;}
  $('loginTitle').textContent=mode==='admin'?'Administration':'Accès jury';
  $('loginText').textContent=mode==='admin'?'Accès réservé à l’organisateur.':'Choisissez votre activité et saisissez son mot de passe.';
- $('roleLabel').hidden=mode==='admin';$('password').value='';$('password').type='password';$('togglePassword').textContent='Afficher';$('togglePassword').setAttribute('aria-pressed','false');setView('login');}
+ $('roleLabel').hidden=mode==='admin';$('loginError').hidden=true;$('password').value='';$('password').type='password';$('togglePassword').textContent='Afficher';$('togglePassword').setAttribute('aria-pressed','false');setView('login');}
 $('togglePassword').onclick=()=>{const p=$('password'),show=p.type==='password';p.type=show?'text':'password';$('togglePassword').textContent=show?'Masquer':'Afficher';$('togglePassword').setAttribute('aria-pressed',String(show));};
 $('home').onclick=()=>setView('public');
 $('tbi').onclick=()=>{setView('public');document.body.classList.add('tbi');$('exitTbi').hidden=false;window.scrollTo(0,0);document.documentElement.requestFullscreen?.().catch(()=>{});tick();};
 $('exitTbi').onclick=()=>{document.body.classList.remove('tbi');$('exitTbi').hidden=true;document.exitFullscreen?.().catch(()=>{});tick();};
 $('juryNav').onclick=()=>openLogin('jury');$('adminNav').onclick=()=>openLogin('admin');
-$('logout').onclick=async()=>{try{await auth.signOut();}catch(e){notify(e.message,true);}setView('public');};
-$('loginForm').onsubmit=async e=>{e.preventDefault();if(!auth)return notify('Firebase indisponible.',true);const target=loginMode==='admin'?'admin':$('loginRole').value;
- const pass=$('password').value;$('loginButton').disabled=true;
- try{if(auth.currentUser)await auth.signOut();await auth.signInWithEmailAndPassword(M.EMAILS[target],pass);role=target;$('password').value='';setView(target==='admin'?'admin':'jury');}
- catch(e){notify('Mot de passe incorrect ou compte non configuré dans Firebase.',true);}
- finally{$('loginButton').disabled=false;}
+$('logout').onclick=async()=>{try{await auth.signOut();setView('public');}catch(e){console.warn('Sign out',e);notify('Déconnexion impossible. Réessayez.',true);}};
+
+function loginError(text){$('loginError').textContent=text;$('loginError').hidden=false;}
+$('loginForm').addEventListener('input',()=>$('loginError').hidden=true);
+$('loginForm').onsubmit=async e=>{
+ e.preventDefault();$('loginError').hidden=true;
+ if(!auth)return loginError('Le service est indisponible. Réessayez dans un instant.');
+ const target=loginMode==='admin'?'admin':document.querySelector('input[name="loginSport"]:checked')?.value;
+ if(!target||!M.EMAILS[target])return loginError('Choisissez votre activité.');
+ const pass=$('password').value;$('loginButton').disabled=true;$('loginButton').textContent='Connexion…';
+ try{
+  if(auth.currentUser)await auth.signOut();
+  await auth.signInWithEmailAndPassword(M.EMAILS[target],pass);role=target;$('password').value='';setView(target==='admin'?'admin':'jury');
+ }catch(e){
+  console.warn('Sign in',e.code);
+  const code=e.code||'';
+  loginError(code==='auth/network-request-failed'?'Connexion impossible. Vérifiez votre accès à Internet.':code==='auth/too-many-requests'?'Trop de tentatives. Réessayez dans quelques minutes.':code==='auth/user-disabled'?'Cet accès est désactivé. Contactez l’organisateur.':['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(code)?'Mot de passe incorrect. Vérifiez votre activité et réessayez.':'Connexion impossible. Contactez l’organisateur si le problème persiste.');
+  $('password').focus();
+ }finally{$('loginButton').disabled=false;$('loginButton').textContent='Se connecter';}
 };
-function connection(){const el=$('connection');el.textContent=error?'Configuration Firebase nécessaire : '+error:!loaded?'Synchronisation...':!connected?'Hors ligne - lecture seule':!state?'Compétition à préparer dans Administration':'Synchronisé';el.className='connection '+(error||!connected?'warning':'');}
+function connection(){const el=$('connection');el.textContent=error?'Le service est momentanément indisponible. Réessayez.':!loaded?'Connexion en cours…':!connected?'Hors ligne - consultation uniquement':!state?'Le championnat n’a pas encore commencé.':'Connecté';el.className='connection '+(error||!connected?'warning':'');}
 function receive(raw){
  const prev=state;state=M.validState(raw)?raw:null;loaded=true;error='';connection();
  if(prev&&state&&prev.epoch===state.epoch){
@@ -70,7 +83,7 @@ async function transact(ref,change,allowEmpty=false){
   },undefined,false);
   if(!res.committed||!applied){notify(reason||'Modification non confirmée.',true);return false;}
   notify('Enregistré');return true;
- }catch(e){notify('Enregistrement refusé : '+(e.code||e.message)+'. Vérifiez les règles Firebase.',true);return false;}
+ }catch(e){console.warn('Save rejected',e);notify(String(e.code).toLowerCase().includes('permission')?'Vous n’avez pas l’autorisation de modifier ces informations.':'Enregistrement impossible. Vérifiez votre connexion et réessayez.',true);return false;}
  finally{busy=false;refreshDisabled();}
 }
 function adminChange(fn){
@@ -193,7 +206,7 @@ function adminPageContent(s){
   return adminSection('Matchs et résultats','Choisissez une activité, puis le match à modifier.',adminSportsNav()+'<div id="editor" class="adminEditor" '+(adminEdit?'':'hidden')+'></div>'+list);
  }
  if(adminPage==='points'){
-  return adminSection('Points des classes','Les ajustements s’ajoutent aux scores des matchs.','<div class="adminPointGrid">'+M.totals(s).map(r=>'<div style="--sport:'+M.COLORS[r.c]+'"><span>'+className(r.c)+'</span><strong>'+r.points+' pts</strong><small>Ajustement : '+(s.adjustments[r.c]>=0?'+':'')+s.adjustments[r.c]+'</small></div>').join('')+'</div><div class="adminFieldTitle">Ajouter ou retirer des points</div><div class="adminFields"><label>Classe<select id="adjustClass">'+M.CLASSES.map(x=>option(x,className(x),'A')).join('')+'</select></label>'+input('adjustDelta','Points (+ ou -)',0,-9999,9999)+buttons('adjust','Appliquer')+'</div>');
+  return adminSection('Points des classes','Les ajustements s’ajoutent aux scores des matchs.','<div class="adminPointGrid">'+M.totals(s).map(r=>'<div style="--sport:'+M.COLORS[r.c]+'"><span>'+className(r.c)+'</span><strong>'+r.points+' pts</strong><small>Ajustement : '+(s.adjustments[r.c]>=0?'+':'')+s.adjustments[r.c]+'</small></div>').join('')+'</div><div class="adminFieldTitle">Ajouter ou retirer des points</div><div class="adminFields"><div class="classField"><span>Classe</span>'+selectClass('adjustClass','A')+'</div>'+input('adjustDelta','Points (+ ou -)',0,-9999,9999)+buttons('adjust','Appliquer')+'</div>');
  }
  if(adminPage==='podium'){
   return adminSection('Cérémonie finale',c.podiumAt?'Podium affiché sur le TBI.':'Révélez les trois premières places au moment de votre choix.','<div class="adminPodiumPreview"><span>★★<b>2</b></span><span>★★★<b>1</b></span><span>★<b>3</b></span></div><div class="adminActionGrid">'+buttons('podium-launch',c.podiumAt?'Rejouer le podium':'Lancer le podium','podiumAction')+buttons('podium-hide','Masquer le podium','outline')+buttons(c.closed?'reopen':'close',c.closed?'Rouvrir la compétition':'Clôturer les scores','outline')+'</div>');
@@ -218,6 +231,7 @@ function renderAdmin(){
  el.innerHTML='<div class="adminHeader"><div><p class="eyebrow">CPF QR QUEST</p><h1>Administration</h1></div><span class="pill">'+(c.closed?'Clôturé':M.doneCount(s)+' / 18 matchs')+'</span></div>'+adminNav()+'<div class="adminPanel">'+adminPageContent(s)+'</div>';
  if(adminPage==='matches'&&adminEdit)renderEditor();
  if(adminDraft)Object.entries(adminDraft).forEach(([id,val])=>{if($(id))$(id).value=val;});
+ document.querySelectorAll('[data-class-target]').forEach(x=>{x.checked=$(x.dataset.classTarget)?.value===x.value;});
  if(focused&&$(focused))$(focused).focus({preventScroll:true});
  refreshDisabled();
 }
@@ -226,7 +240,7 @@ function renderEditor(){
  $('editor').innerHTML='<div class="adminEditorHead"><h3>Match '+(M.IDS.indexOf(id)+1)+' · '+sport(sid).name+'</h3>'+buttons('edit-close','Fermer','outline')+'</div>'+
  (changed?'<p class="adminConflict">Ce match a changé. Fermez et rouvrez pour actualiser les valeurs.</p>':'')+
  '<div class="adminEditGroup"><h4>Score</h4><div class="adminFields">'+input('editScoreA',className(m.a),m.scoreA)+input('editScoreB',className(m.b),m.scoreB)+buttons('edit-save','Enregistrer le score')+'</div></div>'+
- '<div class="adminEditGroup"><h4>Équipes et durée</h4><div class="adminFields"><label>Équipe 1'+selectClass('editA',m.a)+'</label><label>Équipe 2'+selectClass('editB',m.b)+'</label>'+input('editDuration','Durée (min)',Math.round(m.duration/60),1,180)+'</div>'+buttons('edit-pair','Appliquer les changements','outline adminWide')+'</div>'+
+ '<div class="adminEditGroup"><h4>Équipes et durée</h4><div class="adminFields"><div class="classField"><span>Équipe 1</span>'+selectClass('editA',m.a)+'</div><div class="classField"><span>Équipe 2</span>'+selectClass('editB',m.b)+'</div>'+input('editDuration','Durée (min)',Math.round(m.duration/60),1,180)+'</div>'+buttons('edit-pair','Appliquer les changements','outline adminWide')+'</div>'+
  '<div class="adminEditGroup"><h4>Autres actions</h4><div class="adminActionGrid">'+buttons('edit-reopen','Remettre à jouer','outline')+buttons('edit-skip','Annuler le match','danger')+'</div></div>';
 }
 
@@ -234,11 +248,25 @@ function refreshDisabled(){
  document.querySelectorAll('[data-action]').forEach(b=>{const k=b.dataset.action;if(['edit-close','export'].includes(k)||/^(page:|sport:|time:|edit:)/.test(k)){b.disabled=false;return;}b.disabled=!canWrite()||!state&&k!=='initialize';if(view==='admin'&&state?.config.closed&&/^(global|football|basketball|tennis)-(start|pause|delta:|set)/.test(k))b.disabled=true;});
  if(view==='jury'&&state&&sport(role)){const id=M.nextId(state.sports[role]),m=state.sports[role].matches[id],editable=!!m&&m.status!=='ready'&&!state.config.closed&&!busy;const b=document.querySelector('[data-action="jury-finish"]');if(b)b.disabled=!canWrite()||!editable;document.querySelectorAll('#jury [data-action^="score:"]').forEach(b=>b.disabled=!editable);for(const k of ['scoreA','scoreB'])if($(k))$(k).disabled=!editable;}
 }
+
+function confirmAction(message){
+ const d=$('confirmDialog');
+ if(!d||typeof d.showModal!=='function')return Promise.resolve(window.confirm(message));
+ if(d.open)return Promise.resolve(false);
+ $('confirmText').textContent=message;
+ $('confirmAccept').classList.toggle('danger',/effacer|réinitialisation|annuler le match/i.test(message));
+ d.returnValue='cancel';
+ return new Promise(resolve=>{
+  d.addEventListener('close',()=>resolve(d.returnValue==='accept'),{once:true});
+  d.showModal();
+ });
+}
+
 function resetDraft(){adminDraft={};adminRenderKey='';}
 $('admin').addEventListener('input',e=>{if(e.target.id){adminDraft??={};adminDraft[e.target.id]=e.target.value;}});
-$('admin').addEventListener('change',e=>{if(e.target.id){adminDraft??={};adminDraft[e.target.id]=e.target.value;}});
+$('admin').addEventListener('change',e=>{const id=e.target.dataset.classTarget||e.target.id;if(id){if(e.target.dataset.classTarget&&$(id))$(id).value=e.target.value;adminDraft??={};adminDraft[id]=e.target.value;}});
 async function handle(action){
- if(action==='initialize'){if(role==='admin'&&confirm('Créer le nouveau championnat ? Les anciens scores ne seront pas importés.'))await transact(root,s=>s?'Une compétition existe déjà.':M.initial(),true);return;}
+ if(action==='initialize'){if(role==='admin'&&await confirmAction('Créer le nouveau championnat ? Les anciens scores ne seront pas importés.'))await transact(root,s=>s?'Une compétition existe déjà.':M.initial(),true);return;}
  if(!state)return;
  if(action.startsWith('score:')&&view==='jury'&&sport(role)){const [,id,delta]=action.split(':');const m=state.sports[role].matches[M.nextId(state.sports[role])];if(m&&!state.config.closed&&m.status!=='ready'&&['scoreA','scoreB'].includes(id)&&$(id)){ $(id).value=String(Math.max(0,Math.min(9999,(Number($(id).value)||0)+Number(delta))));saveScoreDraft();}return;}
  if(action.startsWith('jury-')){
@@ -246,7 +274,7 @@ async function handle(action){
   if(action==='jury-start'){const n=number('juryMinutes');if(!M.integer(n,1,180))return notify('Durée entre 1 et 180 minutes.',true);await juryChange(id,v=>{if(v.status!=='ready')return 'Match déjà démarré.';v.duration=n*60;v.remaining=v.duration;return M.start(v,now());});}
   if(action==='jury-pause')await juryChange(id,v=>M.pause(v,now()));
   if(action==='jury-resume')await juryChange(id,v=>M.start(v,now()));
-  if(action==='jury-finish'){const a=number('scoreA'),b=number('scoreB');if(!M.integer(a,0,9999)||!M.integer(b,0,9999))return notify('Saisissez deux scores valides.',true);if(!confirm('Valider '+className(m.a)+' '+a+' - '+b+' '+className(m.b)+' ?'+(M.remaining(m,now())>0?' Le chronomètre n’est pas terminé.':'')))return;const submittedKey=draftKey;const ok=await juryChange(id,v=>v.status==='ready'?'Démarrez le match d’abord.':M.finish(v,a,b));if(ok)forgetScoreDraft(submittedKey);}
+  if(action==='jury-finish'){const a=number('scoreA'),b=number('scoreB');if(!M.integer(a,0,9999)||!M.integer(b,0,9999))return notify('Saisissez deux scores valides.',true);if(!await confirmAction('Valider '+className(m.a)+' '+a+' - '+b+' '+className(m.b)+' ?'+(M.remaining(m,now())>0?' Le chronomètre n’est pas terminé.':'')))return;const submittedKey=draftKey;const ok=await juryChange(id,v=>v.status==='ready'?'Démarrez le match d’abord.':M.finish(v,a,b));if(ok)forgetScoreDraft(submittedKey);}
   return;
  }
  if(role!=='admin')return;
@@ -254,7 +282,7 @@ async function handle(action){
  if(action.startsWith('edit:')){const [,sid,id]=action.split(':');adminEdit={sid,id,rev:state.sports[sid].matches[id].rev};adminDraft={};renderEditor();$('editor').hidden=false;$('editor').scrollIntoView({block:'nearest',behavior:'smooth'});refreshDisabled();return;}
  if(action==='edit-close'){adminEdit=null;resetDraft();renderAdmin();return;}
  if(action.startsWith('edit-')&&adminEdit){const {sid,id}=adminEdit,a=$('editA').value,b=$('editB').value,sa=number('editScoreA'),sb=number('editScoreB'),d=number('editDuration'),before=adminEdit.rev;
-  if(!confirm('Confirmer la modification de ce match ?'))return;
+  if(!await confirmAction('Confirmer la modification de ce match ?'))return;
   const ok=await adminChange(s=>{const m=s.sports[sid].matches[id];if(m.rev!==before)return 'Le résultat a changé. Rouvrez le match.';
    if(action==='edit-save'){const err=M.finish(m,sa,sb);if(err)return err;}
    if(action==='edit-pair'){if(m.status!=='ready'&&m.status!=='skipped')return 'Remettez le match à jouer avant de changer les équipes.';if(a===b||!M.CLASSES.includes(a)||!M.CLASSES.includes(b)||!M.integer(d,1,180))return 'Deux classes différentes et une durée valide sont nécessaires.';Object.assign(m,M.timer(d*60),{a,b,scoreA:0,scoreB:0});}
@@ -263,16 +291,16 @@ async function handle(action){
    m.rev++;s.config.podiumAt=0;
   });if(ok){adminEdit=null;resetDraft();renderAdmin();}return;
  }
- if(action==='adjust'){const c=$('adjustClass').value,d=number('adjustDelta');if(!M.integer(d,-9999,9999)||!d)return notify('Entrez un nombre de points non nul.',true);if(!confirm('Modifier les points de '+className(c)+' de '+d+' ?'))return;await adminChange(s=>{const n=s.adjustments[c]+d;if(!M.integer(n,-99999,99999))return 'Ajustement hors limite.';s.adjustments[c]=n;s.config.podiumAt=0;});return;}
+ if(action==='adjust'){const c=$('adjustClass').value,d=number('adjustDelta');if(!M.integer(d,-9999,9999)||!d)return notify('Entrez un nombre de points non nul.',true);if(!await confirmAction('Modifier les points de '+className(c)+' de '+d+' ?'))return;await adminChange(s=>{const n=s.adjustments[c]+d;if(!M.integer(n,-99999,99999))return 'Ajustement hors limite.';s.adjustments[c]=n;s.config.podiumAt=0;});return;}
  if(action==='default-duration'){const n=number('defaultDuration');if(!M.integer(n,1,180))return notify('Durée invalide.',true);await adminChange(s=>{s.config.matchDuration=n*60;for(const x of M.SPORTS)for(const id of M.IDS){const m=s.sports[x.id].matches[id];if(m.status==='ready'){Object.assign(m,M.timer(n*60));m.rev++;}}});resetDraft();renderAdmin();return;}
  if(action==='global-duration'){const n=number('globalDuration');if(!M.integer(n,1,180))return notify('Durée invalide.',true);await adminChange(s=>M.setDuration(s.config,n*60,now()));resetDraft();renderAdmin();return;}
  if(action==='close'||action==='podium-launch'){
-  if(!confirm((action==='close'?'Clôturer les scores ?':'Clôturer et lancer le podium ?')+' '+(18-M.doneCount(state))+' match(s) non validé(s).'))return;
+  if(!await confirmAction((action==='close'?'Clôturer les scores ?':'Clôturer et lancer le podium ?')+' '+(18-M.doneCount(state))+' match(s) non validé(s).'))return;
   await adminChange(s=>{s.config.closed=true;if(s.config.status==='running')M.pause(s.config,now());for(const x of M.SPORTS)for(const id of M.IDS){const m=s.sports[x.id].matches[id];if(m.status==='running'){M.pause(m,now());m.rev++;}}s.config.podiumAt=action==='podium-launch'?now()+500:0;});return;
  }
  if(action==='podium-hide'){await adminChange(s=>{s.config.podiumAt=0;});return;}
  if(action==='reopen'){await adminChange(s=>{s.config.closed=false;s.config.podiumAt=0;});return;}
- if(action==='reset'){if(confirm('Effacer les 18 nouveaux scores et revenir au planning initial ?')&&confirm('Confirmez la réinitialisation définitive.'))await adminChange(s=>{const fresh=M.initial();fresh.epoch=Math.max(s.epoch+1,Date.now());for(const x of M.SPORTS)for(const id of M.IDS)fresh.sports[x.id].matches[id].epoch=fresh.epoch;Object.assign(s,fresh);});return;}
+ if(action==='reset'){if(await confirmAction('Effacer les 18 nouveaux scores et revenir au planning initial ?')&&await confirmAction('Confirmez la réinitialisation définitive.'))await adminChange(s=>{const fresh=M.initial();fresh.epoch=Math.max(s.epoch+1,Date.now());for(const x of M.SPORTS)for(const id of M.IDS)fresh.sports[x.id].matches[id].epoch=fresh.epoch;Object.assign(s,fresh);});return;}
  if(action==='export'){const rows=[['Sport','Match','Classe 1','Classe 2','Score 1','Score 2','Statut']];for(const x of M.SPORTS)M.IDS.forEach((id,i)=>{const m=state.sports[x.id].matches[id];rows.push([x.name,i+1,m.a,m.b,m.scoreA,m.scoreB,m.status]);});rows.push([],['Classe','Ajustement','Total'],...M.totals(state).map(x=>[x.c,state.adjustments[x.c],x.points]));const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='CPF-QR-QUEST-resultats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
  const split=action.indexOf('-'),sid=action.slice(0,split),cmd=action.slice(split+1);if(sid!=='global'&&!sport(sid))return;
  const id=sid==='global'?null:M.nextId(state.sports[sid]);if(sid!=='global'&&!id)return;
@@ -282,7 +310,7 @@ async function handle(action){
   if(!err&&sid!=='global')t.rev++;return err;
  });if(ok){resetDraft();renderAdmin();}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b&&!b.disabled)handle(b.dataset.action).catch(err=>notify(err.message,true));});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b&&!b.disabled)handle(b.dataset.action).catch(err=>{console.warn('Action failed',err);notify('Cette opération n’a pas abouti. Réessayez.',true);});});
 function tick(){
  const t=now(),g=state?.config;const time=g?f(M.remaining(g,t)):'--:--';
  $('globalClock').textContent=time;$('globalStatus').textContent=g?(g.closed?'Compétition clôturée':status(g)):'En attente';
@@ -302,6 +330,6 @@ function connect(){try{const app=window.firebase.initializeApp(window.CPF_FIREBA
  auth.onAuthStateChanged(u=>{role=M.role(u?.email);$('logout').hidden=!role;if(!role&&['jury','admin'].includes(view))setView('public');refreshDisabled();});
  db.ref('.info/serverTimeOffset').on('value',x=>offset=x.val()||0);
  db.ref('.info/connected').on('value',x=>{connected=x.val()===true;connection();refreshDisabled();});
- root.on('value',x=>receive(x.val()),e=>{error=e.code||e.message;loaded=false;connection();refreshDisabled();});
- }catch(e){error=e.message;connection();}}
+ root.on('value',x=>receive(x.val()),e=>{console.warn('Connection',e);error='connection';loaded=false;connection();refreshDisabled();});
+ }catch(e){console.warn('Connection',e);error='connection';connection();}}
 const requested=new URLSearchParams(location.search).get('view');document.body.dataset.view='public';renderPublic();connect();if(requested==='admin')openLogin('admin');else if(requested==='jury')openLogin('jury');else if(requested==='tbi'){document.body.classList.add('tbi');$('exitTbi').hidden=false;}setInterval(tick,250);
