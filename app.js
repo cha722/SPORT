@@ -178,7 +178,7 @@ function renderAdmin(){
  }
  const relevant=adminPage==='time'?[c,ss]:adminPage==='matches'?[ss,adminEdit,c.closed]:adminPage==='points'?[M.totals(s),s.adjustments]:adminPage==='settings'?[c.duration,c.matchDuration,c.closed]:adminPage==='podium'?[c.closed,c.podiumAt]:[c,s.sports];
  const key=JSON.stringify([s.epoch,adminPage,adminSport,relevant]);
- if(adminRenderKey===key&&el.querySelector('.adminTabs')){refreshDisabled();return;}
+ if(adminRenderKey===key&&el.querySelector('.adminTabs')){const pill=el.querySelector('.adminHeader .pill');if(pill)pill.textContent=c.closed?'Clôturé':M.doneCount(s)+' / 18 matchs';refreshDisabled();return;}
  adminRenderKey=key;
  const focused=document.activeElement?.id;
  el.innerHTML='<div class="adminHeader"><div><p class="eyebrow">CPF QR QUEST</p><h1>Administration</h1></div><span class="pill">'+(c.closed?'Clôturé':M.doneCount(s)+' / 18 matchs')+'</span></div>'+adminNav()+'<div class="adminPanel">'+adminPageContent(s)+'</div>';
@@ -256,7 +256,7 @@ function tick(){
  for(const s of M.SPORTS){const ss=state?.sports[s.id],m=ss?.matches[M.nextId(ss)];const c=document.querySelector('[data-clock="'+s.id+'"]'),st=document.querySelector('[data-status="'+s.id+'"]');if(c)c.textContent=m?f(M.remaining(m,t)):'-';if(st)st.textContent=status(m);}
  if(view==='jury'&&sport(role)&&state){const m=state.sports[role].matches[M.nextId(state.sports[role])];if(m&&$('juryClock')){$('juryClock').textContent=f(M.remaining(m,t));$('juryStatus').textContent=status(m);}}
  document.querySelectorAll('[data-timer]').forEach(el=>{const id=el.dataset.timer,ss=state?.sports[id],m=id==='global'?g:ss?.matches[M.nextId(ss)];if(m)el.textContent=f(M.remaining(m,t));});
- document.querySelectorAll('[data-timer-status]').forEach(el=>{const id=el.dataset.timer,ss=state?.sports[id],m=id==='global'?g:ss?.matches[M.nextId(ss)];if(m)el.textContent=status(m);});
+ document.querySelectorAll('[data-timer-status]').forEach(el=>{const id=el.dataset.timerStatus,ss=state?.sports[id],m=id==='global'?g:ss?.matches[M.nextId(ss)];if(m)el.textContent=status(m);});
  renderPodium();
 }
 function enqueue(x){if(view!=='public'||state?.config.podiumAt)return;queue.push(x);if(!celebrating)nextCelebration();}
