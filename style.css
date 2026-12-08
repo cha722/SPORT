@@ -1472,3 +1472,46 @@ input[readonly] {
 #podiumFourth{color:#b7d4e6;font-size:clamp(12px,1.6vw,22px);margin:0;min-height:1.3em}.tbi #exitTbi{z-index:1002}
 @keyframes podiumSuspense{from{opacity:.55;transform:scale(.96)}to{opacity:1;transform:scale(1.05)}}@keyframes podiumReveal{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:600px){#podiumScreen{gap:8px}.podiumStars{letter-spacing:0}.podiumBlock{border-radius:9px 9px 3px 3px}.podiumAdminActions{flex-direction:column}}@media(prefers-reduced-motion:reduce){.podiumPlace *{animation:none!important}}
+
+
+/* Scoreboard - large scores, clear rank and team identity */
+#ranks{gap:14px}
+#ranks .scoreCard{--class-color:#007bb6;position:relative;padding:18px 22px 15px;border:1px solid #d7e6ed;border-top:6px solid var(--class-color);border-radius:18px;background:linear-gradient(150deg,#fff 65%,#f1f7fb);box-shadow:0 5px 18px #0745680b;min-width:0}
+#ranks .scoreCardHeader{display:flex;align-items:center;gap:12px}
+#ranks .scoreCard .medal{width:43px;height:43px;border-radius:11px;background:#eaf2f7;color:#074568;font-size:23px}
+#ranks .scoreCard[data-place="1"] .medal{background:#ffdf63;color:#664900}
+#ranks .scoreCard[data-place="2"] .medal{background:#dce5ed;color:#354e61}
+#ranks .scoreCard[data-place="3"] .medal{background:#f4d8bd;color:#75451e}
+.scoreClassName{min-width:0;flex:1}.scoreClassLabel{display:block;font-size:10px;font-weight:800;color:#536d7d;letter-spacing:1.5px}
+#ranks .scoreCard h3{font-size:clamp(22px,3vw,34px);font-weight:850;line-height:1.1;color:#074568}
+.scoreRankStatus{color:#536d7d;font-size:11px;font-weight:800;letter-spacing:.4px;text-align:right}
+#ranks .scoreCard[data-place="1"] .scoreRankStatus{color:#876000}
+#ranks .scoreCard .score{display:flex;align-items:baseline;gap:10px;justify-content:flex-start;margin:8px 0 9px;font-size:clamp(44px,6vw,80px);line-height:1.04;letter-spacing:-.055em;color:#074568;font-weight:950;white-space:nowrap;font-variant-numeric:tabular-nums}
+#ranks .scoreCard .score small{margin:0;color:#536d7d;font-size:12px;font-weight:850;letter-spacing:1.4px}
+.scoreCardFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#536d7d;font-weight:650}
+#ranks .scoreCompareBar{height:7px;margin:8px 0 0;background:#e4edf3}
+#ranks .scoreCompareBar i{background:var(--class-color);transition:width .65s ease}
+.tbi #ranks{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tbi #ranks .scoreCard{padding:15px 17px 13px;min-height:195px}
+.tbi #ranks .scoreCard .score{font-size:clamp(46px,5.1vw,91px);margin:14px 0;gap:8px}
+.tbi #ranks .scoreCard h3{font-size:clamp(25px,2.5vw,40px)}
+.tbi #ranks .scoreCard .medal{width:45px;height:45px;font-size:25px}
+.tbi #ranks .scoreCard .score small{font-size:clamp(10px,1vw,16px)}
+.tbi #ranks .scoreCardFoot{font-size:clamp(11px,.95vw,15px)}
+#ranks .gainBadge{top:auto;bottom:37px;right:13px;background:#074568;color:#fff;border:2px solid #fff;box-shadow:0 5px 18px #07456845;padding:7px 12px;font-size:22px;animation:cpfGain 3s both}
+.tbi #ranks .gainBadge{font-size:clamp(22px,2.6vw,40px)}
+.publicCelebration{border:1px solid #ffffff80;background:linear-gradient(145deg,#074568,#052b46);box-shadow:0 15px 65px #062b4b66}
+.tbi .publicCelebration{width:min(960px,calc(100% - 30px));padding:24px 28px 26px}
+.tbi .celebrateTitle{font-size:clamp(26px,3vw,48px);letter-spacing:.02em}
+.celebrateScores>div.celebrateTeam{border-top:5px solid var(--team-color);padding:12px 15px;gap:12px;text-align:left;min-width:0;background:#ffffff14}
+.celebrateTeamName{display:grid;gap:5px;min-width:0}
+.celebrateTeamName span{font-size:clamp(11px,1.4vw,21px);line-height:1.25}
+.celebrateTeamName small{font-size:10px;font-weight:800;color:#c5deed;letter-spacing:.6px}
+.celebrateScores .celebrateTeam b{font-size:clamp(25px,4vw,55px);line-height:1;white-space:nowrap;color:white;letter-spacing:-1px}
+.celebrateScores .celebrateTeam b small{font-size:11px;letter-spacing:0}
+.celebrateScores .celebrateWinner{background:#ffcf161e}
+.celebrateScores .celebrateWinner b,.celebrateScores .celebrateWinner .celebrateTeamName small{color:#ffdc65}
+.juryCelebration .celebrateTeam b{font-size:24px}
+@media(max-width:1100px){.tbi #ranks{grid-template-columns:repeat(2,minmax(0,1fr))}.tbi #ranks .scoreCard{min-height:0}}
+@media(max-width:600px){#ranks,.tbi #ranks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#ranks .scoreCard,.tbi #ranks .scoreCard{padding:10px;border-top-width:4px;border-radius:12px}#ranks .scoreCardHeader{gap:6px;flex-wrap:wrap}#ranks .scoreCard .medal,.tbi #ranks .scoreCard .medal{width:28px;height:28px;font-size:15px}#ranks .scoreCard h3,.tbi #ranks .scoreCard h3{font-size:21px}.scoreRankStatus{font-size:9px}.scoreClassLabel{font-size:8px}#ranks .scoreCard .score,.tbi #ranks .scoreCard .score{font-size:clamp(33px,9vw,48px);gap:4px;margin:10px 0}#ranks .scoreCard .score small{font-size:9px;letter-spacing:0}.scoreCardFoot{font-size:10px;flex-wrap:wrap}.scoreComparison{display:none}.celebrateScores>div.celebrateTeam{padding:8px;gap:5px;flex-direction:column;align-items:flex-start}.celebrateTeamName span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#ranks .scoreCompareBar i{transition:none}}

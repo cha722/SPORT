@@ -663,6 +663,64 @@ function line(m) {
     `;
 }
 
+
+const scoreNumber=new Intl.NumberFormat('fr-FR');
+function scoreRank(ranks,s,played){
+    if(!played)return {rank:null,tag:'En attente'};
+    const rank=1+ranks.filter(x=>x.p>s.p).length;
+    const tied=ranks.filter(x=>x.p===s.p).length>1;
+    return {rank,tag:tied?'Ex æquo':rank===1?'En tête':'Classement'};
+}
+function scoreCount(el,to,animate){
+    const from=Number(el.dataset.shown);
+    const target=String(to);
+    if(el.dataset.target===target)return;
+    el.dataset.target=target;
+    const token=(el.scoreToken||0)+1;el.scoreToken=token;
+    const display=n=>{el.dataset.shown=String(n);el.textContent=scoreNumber.format(n);};
+    if(!animate||!Number.isFinite(from)||from===to||!window.requestAnimationFrame){display(to);return;}
+    let start;
+    function frame(t){
+        if(el.scoreToken!==token||!el.isConnected)return;
+        start??=t;
+        const progress=Math.min(1,(t-start)/650);
+        display(Math.round(from+(to-from)*(1-Math.pow(1-progress,3))));
+        if(progress<1)window.requestAnimationFrame(frame);
+    }
+    window.requestAnimationFrame(frame);
+}
+function renderScoreCards(ranks,played){
+    const root=$('ranks');
+    const leader=Math.max(0,...ranks.map(s=>s.p));
+    const animate=initialized&&scoreBaseline&&!$('public').hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    ranks.forEach((s,index)=>{
+        let card=root.querySelector('[data-score-class="'+s.c+'"]');
+        if(!card){
+            card=document.createElement('article');
+            card.className='card scoreCard';card.dataset.scoreClass=s.c;
+            card.innerHTML='<div class="rank scoreCardHeader"><span class="medal"></span><div class="scoreClassName"><span class="scoreClassLabel">CLASSE</span><h3></h3></div><span class="scoreRankStatus"></span></div><div class="score"><span class="scoreValue"></span><small>POINTS</small></div><div class="scoreCardFoot"><span class="scoreGames"></span><span class="scoreComparison"></span></div><div class="bar scoreCompareBar"><i></i></div>';
+            root.appendChild(card);
+        }
+        const order=scoreRank(ranks,s,played&&initialized);
+        card.dataset.place=order.rank===null?'none':String(order.rank);
+        card.style.setProperty('--class-color',s.color);
+        card.querySelector('.medal').textContent=order.rank===null?'-':String(order.rank);
+        card.querySelector('h3').textContent=label(s.c);
+        card.querySelector('.scoreRankStatus').textContent=order.tag;
+        card.querySelector('.scoreGames').textContent=s.n+' duel'+(s.n===1?'':'s')+' joué'+(s.n===1?'':'s');
+        const comparison=card.querySelector('.scoreComparison');
+        comparison.textContent=initialized&&played&&leader>0?(s.p===leader?'Meilleur score':scoreNumber.format(leader-s.p)+' pts de retard'):'';
+        const bar=card.querySelector('.scoreCompareBar i');
+        bar.style.width=(leader>0?100*s.p/leader:0)+'%';
+        const score=card.querySelector('.score');
+        score.dataset.scoreValue=String(s.p);
+        const number=card.querySelector('.scoreValue');
+        if(initialized)scoreCount(number,s.p,animate);
+        else {number.scoreToken=(number.scoreToken||0)+1;delete number.dataset.target;delete number.dataset.shown;number.textContent='-';}
+        if(root.children[index]!==card)root.insertBefore(card,root.children[index]||null);
+    });
+}
+
 function render() {
     const all=results(),target=expectedTotal(state);
     $('totalTeams').textContent=String(TEAMS.filter(t=>activeTeam(state,t)).length);
@@ -683,33 +741,7 @@ function render() {
 
     }).sort((a,b) => b.p-a.p);
 
-    $('ranks').innerHTML = ranks.map(s => `
-        <div class="card" data-score-class="${s.c}">
-            <div class="rank">
-
-                <span class="medal">
-                    ${1+ranks.filter(x=>x.p>s.p).length}
-                </span>
-
-                <div>
-                    <h3>${label(s.c)}</h3>
-                    <p>${s.n} duel(s) joué(s)</p>
-                </div>
-
-                <div class="score" data-score-value="${s.p}">
-                    ${initialized ? s.p : '-'}
-                    <small>pts</small>
-                </div>
-            </div>
-
-            <div class="bar">
-                <i style="
-                    width:${Math.min(100,s.n/12*100)}%;
-                    background:${s.color}
-                "></i>
-            </div>
-        </div>
-    `).join('');
+    renderScoreCards(ranks,all.length>0);
 
     $('stationProgress').innerHTML =
         STATIONS.map((n,i) => {
@@ -1625,8 +1657,8 @@ function showCelebration(id,m,local=false){
     box.className='scoreCelebration '+(local?'juryCelebration':'publicCelebration');
     box.setAttribute('role','status');
     box.setAttribute('aria-live','polite');
-    const title=m.winner==='draw'?'ÉGALITÉ':'VICTOIRE '+teamName(m.winner);
-    box.innerHTML='<div class="celebrateCaption">'+(local?'✓ RÉSULTAT ENREGISTRÉ':'NOUVEAUX POINTS · '+STATIONS[match.s])+'</div><strong class="celebrateTitle">'+title+'</strong><div class="celebrateScores">'+match.teams.map(t=>'<div style="--team-color:'+COLORS[CLASSES.indexOf(t.slice(0,2))]+'"><span>'+short(t)+'</span><b>+'+pts(m,t)+' pts</b></div>').join('')+'</div>';
+    const title=m.winner==='draw'?'ÉGALITÉ':'VICTOIRE DE '+short(m.winner);
+    box.innerHTML='<div class="celebrateCaption">'+(local?'✓ RÉSULTAT ENREGISTRÉ':'NOUVEAUX POINTS · '+STATIONS[match.s])+'</div><strong class="celebrateTitle">'+title+'</strong><div class="celebrateScores">'+[...match.teams].sort((a,b)=>a===m.winner?-1:b===m.winner?1:0).map(t=>'<div class="celebrateTeam '+(t===m.winner?'celebrateWinner':'')+'" style="--team-color:'+COLORS[CLASSES.indexOf(t.slice(0,2))]+'"><div class="celebrateTeamName"><span>'+teamName(t)+'</span><small>'+(m.winner==='draw'?'ÉGALITÉ':t===m.winner?'★ VICTOIRE':'DÉFAITE')+'</small></div><b>+'+scoreNumber.format(pts(m,t))+'<small> PTS</small></b></div>').join('')+'</div>';
     document.body.appendChild(box);
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     if(!local&&!reduced){
@@ -1639,9 +1671,9 @@ function showCelebration(id,m,local=false){
             if(score){
                 const badge=document.createElement('span');
                 badge.className='gainBadge';
-                badge.textContent='+'+pts(m,t);
+                badge.textContent='+'+scoreNumber.format(pts(m,t))+' pts';
                 card.appendChild(badge);
-                setTimeout(()=>badge.remove(),1900);
+                setTimeout(()=>badge.remove(),3000);
             }
             setTimeout(()=>card.classList.remove('scorePulse'),1800);
         });
