@@ -676,7 +676,7 @@ function scoreRank(ranks,s,played){
     if(!played)return {rank:null,tag:'En attente'};
     const rank=1+ranks.filter(x=>x.p>s.p).length;
     const tied=ranks.filter(x=>x.p===s.p).length>1;
-    return {rank,tag:tied?'Ex æquo':rank===1?'En tête':'Classement'};
+    return {rank,tag:tied?'À égalité':rank===1?'En tête':''};
 }
 function scoreCount(el,to,animate){
     const from=Number(el.dataset.shown);
@@ -705,7 +705,7 @@ function renderScoreCards(ranks,played){
         if(!card){
             card=document.createElement('article');
             card.className='card scoreCard';card.dataset.scoreClass=s.c;
-            card.innerHTML='<div class="rank scoreCardHeader"><span class="medal"></span><div class="scoreClassName"><span class="scoreClassLabel">CLASSE</span><h3></h3></div><span class="scoreRankStatus"></span></div><div class="score"><span class="scoreValue"></span><small>POINTS</small></div><div class="scoreCardFoot"><span class="scoreGames"></span><span class="scoreComparison"></span></div><div class="bar scoreCompareBar"><i></i></div>';
+            card.innerHTML='<div class="rank scoreCardHeader"><span class="medal"></span><span class="classSwatch" aria-hidden="true"></span><div class="scoreClassName"><h3></h3><span class="scoreGames"></span></div></div><div class="scoreCardMiddle"><span class="scoreRankStatus"></span><div class="bar scoreCompareBar" aria-hidden="true"><i></i></div></div><div class="score"><span class="scoreValue"></span><small>PTS</small></div>';
             root.appendChild(card);
         }
         const order=scoreRank(ranks,s,played&&initialized);
@@ -714,9 +714,8 @@ function renderScoreCards(ranks,played){
         card.querySelector('.medal').textContent=order.rank===null?'-':String(order.rank);
         card.querySelector('h3').textContent=label(s.c);
         card.querySelector('.scoreRankStatus').textContent=order.tag;
+        card.querySelector('.scoreRankStatus').dataset.status=order.tag?'shown':'empty';
         card.querySelector('.scoreGames').textContent=s.n+' duel'+(s.n===1?'':'s')+' joué'+(s.n===1?'':'s');
-        const comparison=card.querySelector('.scoreComparison');
-        comparison.textContent=initialized&&played&&leader>0?(s.p===leader?'Meilleur score':scoreNumber.format(leader-s.p)+' pts de retard'):'';
         const bar=card.querySelector('.scoreCompareBar i');
         bar.style.width=(leader>0?100*s.p/leader:0)+'%';
         const score=card.querySelector('.score');
@@ -789,7 +788,10 @@ function render() {
         '<li>Aucun résultat.</li>';
 
     const last = all[all.length-1];
-
+    $('arenaLastStation').textContent=last?STATIONS[last.s]:'EN ATTENTE';
+    $('arenaLastMatch').textContent=last?last.teams.map(short).join('  /  '):'Aucun duel enregistré';
+    $('arenaLastResult').textContent=last?(last.winner==='draw'?'Égalité':short(last.winner)+' gagne'):'';
+    $('arenaLastPoints').innerHTML=last?last.teams.map(team=>'<span style="--gain-color:'+COLORS[CLASSES.indexOf(team.slice(0,2))]+'">'+short(team)+' <b>+'+scoreNumber.format(pts(last,team))+'</b></span>').join(''):'';
     $('last').textContent = last
         ? `Dernier duel : ${last.teams.map(short).join(' / ')}`
         : 'Aucun résultat.';
@@ -1251,6 +1253,7 @@ $('print').onclick=()=>window.print();
 
 function exitTbi() {
     document.body.classList.remove('tbi');
+    $('arenaDetails').open=true;
     document.getElementById('tbiConfetti')?.remove();
     renderPodium();
 
@@ -1336,6 +1339,8 @@ $('tbiBtn').onclick=()=>{
     showPublic();
 
     document.body.classList.add('tbi');
+    $('arenaDetails').open=false;
+    window.scrollTo?.(0,0);
     renderPodium();
 
     document.documentElement
@@ -2102,7 +2107,7 @@ function renderPodium(){
  $('podiumSubtitle').textContent=stage===0?'Préparez vos applaudissements':stage<3?'La suite dans quelques secondes...':'Classement final';
  $('podiumSteps').innerHTML=[2,1,3].map(rank=>{
   const group=ranks.filter(x=>x.rank===rank),shown=stage>=4-rank;
-  return '<article class="podiumPlace place'+rank+' '+(shown?'revealed':'waiting')+'"><div class="podiumStars">'+('★ '.repeat(4-rank))+'</div><div class="podiumIdentity">'+(shown?(group.length?group.map(x=>'<div><strong>'+label(x.c)+'</strong><span>'+x.points+' pts</span></div>').join(''):'<span>Non attribuée</span>'):'<strong class="podiumMystery">?</strong>')+'</div><div class="podiumBlock"><b>'+rank+'</b><span>'+(rank===1?'1re':' '+rank+'e')+' place'+(shown&&group.length>1?' - ex æquo':'')+'</span></div></article>';
+  return '<article class="podiumPlace place'+rank+' '+(shown?'revealed':'waiting')+'"><div class="podiumStars">'+('★ '.repeat(4-rank))+'</div><div class="podiumIdentity">'+(shown?(group.length?group.map(x=>'<div><strong>'+label(x.c)+'</strong><span>'+x.points+' pts</span></div>').join(''):'<span>Non attribuée</span>'):'<strong class="podiumMystery">?</strong>')+'</div><div class="podiumBlock"><b>'+rank+'</b><span>'+(rank===1?'1re':' '+rank+'e')+' place'+(shown&&group.length>1?' - à égalité':'')+'</span></div></article>';
  }).join('');
  $('podiumFourth').textContent=stage===3?ranks.filter(x=>x.rank>3).map(x=>label(x.c)+' - '+x.points+' pts').join(' · '):'';
  if(stage===3&&podiumConfettiKey!==key&&(previous===key||t-p.at<14000)){podiumConfettiKey=key;launchTbiConfetti(true);}
@@ -2124,6 +2129,7 @@ window.addEventListener(
 
 if(view==='tbi') {
     document.body.classList.add('tbi');
+    $('arenaDetails').open=false;
 }
 
 refreshMatchOptions(true);

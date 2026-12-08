@@ -26,7 +26,7 @@ function verify(app,html){
  assert(normalize(n).podium!==null,'Podium');
  assert([10000,12500,16500,20500].every((t,i)=>podiumStage(n.podium,t)===i),'Reveal order');
  n.scoring.win=200;assert(!normalize(n).podium,'Stale podium');
- const r=[{p:100},{p:100},{p:50},{p:25}];assert(scoreRank(r,r[0],true).tag==='Ex æquo'&&scoreRank(r,r[2],true).rank===3,'Ties');
+ const r=[{p:100},{p:100},{p:50},{p:25}];assert(scoreRank(r,r[0],true).tag==='À égalité'&&scoreRank(r,r[2],true).rank===3,'Ties');
  const e={dataset:{},textContent:'',isConnected:true};scoreCount(e,100,false);scoreCount(e,225,true);assert(e.dataset.shown==='225','Score count');
  assert(qrBits.length===8,'QR count');
  return 'PASS: schedule, win/draw, free mode, absent teams, duplicates, clock, revisions, podium and animated score';
