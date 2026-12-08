@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "npm test && node build.mjs",
-    "test": "node test/review.cjs"
+    "test": "node test/sports.cjs"
   },
   "dependencies": {
     "firebase": "10.12.5",
