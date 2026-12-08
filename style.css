@@ -1515,3 +1515,59 @@ input[readonly] {
 @media(max-width:1100px){.tbi #ranks{grid-template-columns:repeat(2,minmax(0,1fr))}.tbi #ranks .scoreCard{min-height:0}}
 @media(max-width:600px){#ranks,.tbi #ranks{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#ranks .scoreCard,.tbi #ranks .scoreCard{padding:10px;border-top-width:4px;border-radius:12px}#ranks .scoreCardHeader{gap:6px;flex-wrap:wrap}#ranks .scoreCard .medal,.tbi #ranks .scoreCard .medal{width:28px;height:28px;font-size:15px}#ranks .scoreCard h3,.tbi #ranks .scoreCard h3{font-size:21px}.scoreRankStatus{font-size:9px}.scoreClassLabel{font-size:8px}#ranks .scoreCard .score,.tbi #ranks .scoreCard .score{font-size:clamp(33px,9vw,48px);gap:4px;margin:10px 0}#ranks .scoreCard .score small{font-size:9px;letter-spacing:0}.scoreCardFoot{font-size:10px;flex-wrap:wrap}.scoreComparison{display:none}.celebrateScores>div.celebrateTeam{padding:8px;gap:5px;flex-direction:column;align-items:flex-start}.celebrateTeamName span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#ranks .scoreCompareBar i{transition:none}}
+
+
+/* CPF QR QUEST - visual review */
+:root{--bg:#f2f6fa;--line:#d8e4ec}
+body{background:var(--bg)}
+header{box-shadow:0 4px 18px #07456808}
+header .brand{letter-spacing:-.5px}
+header .actions button{font-size:13px}
+.wrap{max-width:1480px}
+.card{border-radius:16px;box-shadow:0 4px 16px #07456808}
+button{border-radius:11px}
+button:not(:disabled){transition:filter .15s,transform .15s,box-shadow .15s}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #007bb6;outline-offset:3px}
+#ranks .scoreCard{border:1px solid #dce7ee;border-top:6px solid var(--class-color);background:#fff;box-shadow:0 6px 20px #0745680b}
+#ranks .scoreCard[data-place="1"]{border-color:#e1c268;border-top-color:var(--class-color);background:linear-gradient(145deg,#fff 55%,#fff8e2)}
+#ranks .scoreCard .score{font-weight:900;flex-wrap:wrap;column-gap:8px;row-gap:0}
+#ranks .scoreCard .scoreValue{min-width:0;letter-spacing:-.05em}
+#ranks .scoreRankStatus{letter-spacing:0}
+.scoreCardFoot{font-size:12px}
+#ranks .scoreCompareBar{height:8px}
+#ranks .gainBadge{background:#074568;border-color:#fff;bottom:38px}
+.tbi #ranks .gainBadge{font-weight:950}
+.tbi #ranks .scoreCard{min-height:210px}
+.tbi #ranks .scoreCard .score{font-size:clamp(42px,4.65vw,86px)}
+.tbi .hero{background:linear-gradient(120deg,#074568,#086a99)}
+.tbi .clock strong{font-variant-numeric:tabular-nums}
+#tbiConfetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:999;background:transparent}
+.tbi .publicCelebration{z-index:1000;border:1px solid #ffffff65;box-shadow:0 20px 70px #052f4d70;background:linear-gradient(120deg,#083d5e,#052b46);border-radius:22px;padding:22px 26px}
+.celebrateScores>div.celebrateTeam{border-radius:12px}
+.celebrateScores .celebrateWinner{background:linear-gradient(145deg,#ffcf162d,#ffcf160b);border:1px solid #ffdf6360;border-top:5px solid #ffcf16}
+.celebrateScores .celebrateWinner b{color:#ffe178;text-shadow:0 0 20px #ffcf1633}
+#juryScan.expressJury{max-width:800px}
+.juryExpressCard{gap:15px}
+.juryExpressCard h2{font-weight:850;letter-spacing:-.35px}
+.juryExpressCard .teamScan{min-height:105px;border:1px solid #d8e4ec;border-top:5px solid var(--team-color,#007bb6);border-radius:12px;background:#fff}
+.juryExpressCard #resultPanel{background:#eef6fb;border:1px solid #d7e8f3;border-radius:15px;padding:18px}
+.juryExpressCard #resultButtons button{font-weight:800;border-radius:11px}
+.juryExpressCard #resultButtons .winnerChoice{min-height:62px}
+.juryExpressCard .optionalScanner{border-radius:12px}
+.juryExpressCard .feedback.ok{background:#e5f6ed;color:#005e38;border-color:#addfc3}
+.adminDashboard{gap:14px}
+.adminHero{background:linear-gradient(125deg,#074568,#096797)}
+.adminDashboard .card h2{letter-spacing:-.35px}
+.adminDashboard .adminPrimaryActions button{min-height:52px}
+.adminDashboard .adminMatchRow{background:#fff}
+.adminDashboard .adminStationCard{border-radius:12px}
+.adminDashboard .organizationCard .adminDetails{background:#f8fbfd}
+.adminDashboard #launchPodium{box-shadow:0 5px 15px #a67b0020}
+.adminDashboard select,.adminDashboard input{min-height:46px}
+#podiumScreen{background:radial-gradient(ellipse at 50% 15%,#126a96 0%,#083650 48%,#061c30 100%)}
+.podiumBlock{box-shadow:inset 0 2px 0 #fff8,0 12px 36px #0004}
+.podiumPlace.revealed .podiumStars{text-shadow:0 0 28px #ffdf6360}
+@media(max-width:1100px){.tbi #ranks .scoreCard{min-height:0}}
+@media(max-width:600px){header .actions button{font-size:12px;padding:9px 7px}#ranks .scoreCard,.tbi #ranks .scoreCard{padding:11px 10px}#ranks .scoreCard .score,.tbi #ranks .scoreCard .score{font-size:clamp(31px,8.4vw,47px)}#ranks .scoreCard .score small{font-size:9px}.juryExpressCard{gap:12px}.juryExpressCard #resultPanel{padding:12px}.juryExpressCard .teamScan{min-height:90px}.tbi .publicCelebration{padding:14px 12px}.adminDashboard .card{padding:13px}}
+@media(max-width:340px){#ranks,.tbi #ranks{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#tbiConfetti{display:none!important}html{scroll-behavior:auto}button,#ranks .scoreCompareBar i{transition:none!important}}
