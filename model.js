@@ -32,5 +32,8 @@ function doneCount(s){return s?SPORTS.reduce((n,x)=>n+IDS.filter(id=>s.sports[x.
 function role(email){return Object.keys(EMAILS).find(k=>EMAILS[k]===email)||'';}
 function fmt(n){n=Math.max(0,Math.ceil(n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
 function podiumStage(at,now){const x=now-at;return x<2500?0:x<5500?1:x<8500?2:3;}
-g.CPFModel={SPORTS,CLASSES,COLORS,PAIRS,IDS,EMAILS,integer,copy,timer,initial,remaining,start,pause,setTime,setDuration,nextId,finish,totals,validState,doneCount,role,fmt,podiumStage};
+const SPORT_CODES={football:'F',basketball:'B',tennis:'T'};
+function playerId(sid,cl,n){return SPORT_CODES[sid]&&CLASSES.includes(cl)&&integer(n,1,6)?'P-4'+cl+'-'+SPORT_CODES[sid]+'-'+String(n).padStart(2,'0'):null;}
+function parsePlayerId(raw){const x=String(raw||'').trim().toUpperCase().match(/^P-4([ABCD])-([FBT])-(0[1-6])$/);if(!x)return null;return {id:x[0],sid:Object.keys(SPORT_CODES).find(k=>SPORT_CODES[k]===x[2]),cl:x[1],number:Number(x[3])};}
+g.CPFModel={playerId,parsePlayerId,SPORTS,CLASSES,COLORS,PAIRS,IDS,EMAILS,integer,copy,timer,initial,remaining,start,pause,setTime,setDuration,nextId,finish,totals,validState,doneCount,role,fmt,podiumStage};
 })(globalThis);

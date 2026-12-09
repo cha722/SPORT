@@ -9,3 +9,6 @@ Les données anciennes sous `cpfQuestOfficial/state` ne sont ni migrées ni effa
 5. Le déploiement GitHub Actions conserve le secret FIREBASE_API_KEY existant. Les règles et comptes Firebase doivent être configurés dans la console; le déploiement Pages ne les publie pas.
 
 Les tests npm utilisent des données locales, pas la vraie base. Tester également les règles dans l'émulateur Firebase et sur les appareils avant l'événement.
+
+## Cartes des joueurs
+Publier les règles Firebase mises à jour. Le registre privé `cpfPlayersV1` est séparé des scores publics. Dans Administration > Joueurs, sélectionner le sport et la classe puis attribuer les six cartes. Le jury peut vérifier les présences avec la caméra ou saisir le code imprimé. Les présences sont facultatives et séparées des résultats. Les noms restent enregistrés lors de la réinitialisation du championnat, les présences anciennes ne sont plus comptabilisées. Ne distribuer les mots de passe qu'aux personnes autorisées.

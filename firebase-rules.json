@@ -121,6 +121,59 @@
           ".validate": "($class === 'A' || $class === 'B' || $class === 'C' || $class === 'D') && newData.isNumber() && newData.val() >= -99999 && newData.val() <= 99999"
         }
       }
+    },
+    "cpfPlayersV1": {
+      "football": {
+        ".read": "(auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.email === 'jury.football@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password')",
+        "names": {
+          "$pid": {
+            ".write": "auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password' && $pid.matches(/^P-4[ABCD]-F-0[1-6]$/)",
+            ".validate": "$pid.matches(/^P-4[ABCD]-F-0[1-6]$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          }
+        },
+        "checks": {
+          "$match": {
+            "$pid": {
+              ".write": "(auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') || ((auth != null && auth.token.email === 'jury.football@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') && $pid.matches(/^P-4[ABCD]-F-0[1-6]$/) && $match.matches(/^m[1-6]$/) && root.child('cpfSportsV2/config/closed').val() === false && root.child('cpfSportsV2/sports/football/matches').child($match).exists() && root.child('cpfSportsV2/sports/football/matches').child($match).child('status').val() !== 'done' && root.child('cpfSportsV2/sports/football/matches').child($match).child('status').val() !== 'skipped' && root.child('cpfPlayersV1/football/names').child($pid).isString() && (($pid.matches(/^P-4A-F-0[1-6]$/) && (root.child('cpfSportsV2/sports/football/matches').child($match).child('a').val() === 'A' || root.child('cpfSportsV2/sports/football/matches').child($match).child('b').val() === 'A')) || ($pid.matches(/^P-4B-F-0[1-6]$/) && (root.child('cpfSportsV2/sports/football/matches').child($match).child('a').val() === 'B' || root.child('cpfSportsV2/sports/football/matches').child($match).child('b').val() === 'B')) || ($pid.matches(/^P-4C-F-0[1-6]$/) && (root.child('cpfSportsV2/sports/football/matches').child($match).child('a').val() === 'C' || root.child('cpfSportsV2/sports/football/matches').child($match).child('b').val() === 'C')) || ($pid.matches(/^P-4D-F-0[1-6]$/) && (root.child('cpfSportsV2/sports/football/matches').child($match).child('a').val() === 'D' || root.child('cpfSportsV2/sports/football/matches').child($match).child('b').val() === 'D'))) && (!newData.exists() || newData.val() === root.child('cpfSportsV2/epoch').val()))",
+              ".validate": "$pid.matches(/^P-4[ABCD]-F-0[1-6]$/) && $match.matches(/^m[1-6]$/) && newData.isNumber() && newData.val() === root.child('cpfSportsV2/epoch').val()"
+            }
+          }
+        }
+      },
+      "basketball": {
+        ".read": "(auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.email === 'jury.basketball@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password')",
+        "names": {
+          "$pid": {
+            ".write": "auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password' && $pid.matches(/^P-4[ABCD]-B-0[1-6]$/)",
+            ".validate": "$pid.matches(/^P-4[ABCD]-B-0[1-6]$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          }
+        },
+        "checks": {
+          "$match": {
+            "$pid": {
+              ".write": "(auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') || ((auth != null && auth.token.email === 'jury.basketball@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') && $pid.matches(/^P-4[ABCD]-B-0[1-6]$/) && $match.matches(/^m[1-6]$/) && root.child('cpfSportsV2/config/closed').val() === false && root.child('cpfSportsV2/sports/basketball/matches').child($match).exists() && root.child('cpfSportsV2/sports/basketball/matches').child($match).child('status').val() !== 'done' && root.child('cpfSportsV2/sports/basketball/matches').child($match).child('status').val() !== 'skipped' && root.child('cpfPlayersV1/basketball/names').child($pid).isString() && (($pid.matches(/^P-4A-B-0[1-6]$/) && (root.child('cpfSportsV2/sports/basketball/matches').child($match).child('a').val() === 'A' || root.child('cpfSportsV2/sports/basketball/matches').child($match).child('b').val() === 'A')) || ($pid.matches(/^P-4B-B-0[1-6]$/) && (root.child('cpfSportsV2/sports/basketball/matches').child($match).child('a').val() === 'B' || root.child('cpfSportsV2/sports/basketball/matches').child($match).child('b').val() === 'B')) || ($pid.matches(/^P-4C-B-0[1-6]$/) && (root.child('cpfSportsV2/sports/basketball/matches').child($match).child('a').val() === 'C' || root.child('cpfSportsV2/sports/basketball/matches').child($match).child('b').val() === 'C')) || ($pid.matches(/^P-4D-B-0[1-6]$/) && (root.child('cpfSportsV2/sports/basketball/matches').child($match).child('a').val() === 'D' || root.child('cpfSportsV2/sports/basketball/matches').child($match).child('b').val() === 'D'))) && (!newData.exists() || newData.val() === root.child('cpfSportsV2/epoch').val()))",
+              ".validate": "$pid.matches(/^P-4[ABCD]-B-0[1-6]$/) && $match.matches(/^m[1-6]$/) && newData.isNumber() && newData.val() === root.child('cpfSportsV2/epoch').val()"
+            }
+          }
+        }
+      },
+      "tennis": {
+        ".read": "(auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') || (auth != null && auth.token.email === 'jury.tennis@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password')",
+        "names": {
+          "$pid": {
+            ".write": "auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password' && $pid.matches(/^P-4[ABCD]-T-0[1-6]$/)",
+            ".validate": "$pid.matches(/^P-4[ABCD]-T-0[1-6]$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          }
+        },
+        "checks": {
+          "$match": {
+            "$pid": {
+              ".write": "(auth != null && auth.token.email === 'admin@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') || ((auth != null && auth.token.email === 'jury.tennis@cpf.edu.lb' && auth.token.firebase.sign_in_provider === 'password') && $pid.matches(/^P-4[ABCD]-T-0[1-6]$/) && $match.matches(/^m[1-6]$/) && root.child('cpfSportsV2/config/closed').val() === false && root.child('cpfSportsV2/sports/tennis/matches').child($match).exists() && root.child('cpfSportsV2/sports/tennis/matches').child($match).child('status').val() !== 'done' && root.child('cpfSportsV2/sports/tennis/matches').child($match).child('status').val() !== 'skipped' && root.child('cpfPlayersV1/tennis/names').child($pid).isString() && (($pid.matches(/^P-4A-T-0[1-6]$/) && (root.child('cpfSportsV2/sports/tennis/matches').child($match).child('a').val() === 'A' || root.child('cpfSportsV2/sports/tennis/matches').child($match).child('b').val() === 'A')) || ($pid.matches(/^P-4B-T-0[1-6]$/) && (root.child('cpfSportsV2/sports/tennis/matches').child($match).child('a').val() === 'B' || root.child('cpfSportsV2/sports/tennis/matches').child($match).child('b').val() === 'B')) || ($pid.matches(/^P-4C-T-0[1-6]$/) && (root.child('cpfSportsV2/sports/tennis/matches').child($match).child('a').val() === 'C' || root.child('cpfSportsV2/sports/tennis/matches').child($match).child('b').val() === 'C')) || ($pid.matches(/^P-4D-T-0[1-6]$/) && (root.child('cpfSportsV2/sports/tennis/matches').child($match).child('a').val() === 'D' || root.child('cpfSportsV2/sports/tennis/matches').child($match).child('b').val() === 'D'))) && (!newData.exists() || newData.val() === root.child('cpfSportsV2/epoch').val()))",
+              ".validate": "$pid.matches(/^P-4[ABCD]-T-0[1-6]$/) && $match.matches(/^m[1-6]$/) && newData.isNumber() && newData.val() === root.child('cpfSportsV2/epoch').val()"
+            }
+          }
+        }
+      }
     }
   }
 }
