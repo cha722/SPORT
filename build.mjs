@@ -16,7 +16,6 @@ await mkdir('dist', {recursive:true});
 for (const file of ["index.html", "style.css", "model.js", "app.js", "logo.webp"]) await copyFile(file, `dist/${file}`);
 await writeFile('dist/firebase-config.js', 'window.CPF_FIREBASE_CONFIG = '+JSON.stringify({...config,apiKey})+';\n');
 await build({entryPoints:['vendor-entry.js'],bundle:true,platform:'browser',format:'iife',target:['es2019'],minify:true,outfile:'dist/vendor.js',legalComments:'linked'});
-// Version published assets according to actual contents to prevent stale CSS/JS.
 let html=await readFile('dist/index.html','utf8');
 for(const file of ['style.css','model.js','app.js','vendor.js','firebase-config.js','logo.webp']){
   const hash=createHash('sha256').update(await readFile('dist/'+file)).digest('hex').slice(0,12);

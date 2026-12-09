@@ -2,7 +2,7 @@
 .heroLogo{display:none}.tbi .heroLogo{display:block;width:clamp(110px,18vw,240px);height:auto;max-height:80px;object-fit:contain}.heroText{flex:1;min-width:0}.scoreButtons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.scoreButtons button{font-size:25px;line-height:1;min-height:48px;padding:8px}.scoreControl{min-width:0}
 @media(max-width:600px){.tbi .heroLogo{display:none}}
 
-/* Administration : une rubrique à la fois */
+
 #admin{max-width:1120px;margin:0 auto;min-width:0}
 .adminHeader{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:6px 0 18px}
 .adminHeader h1{font-size:clamp(28px,4vw,38px)}
@@ -72,7 +72,7 @@
 @media(max-width:800px){.adminTabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}.adminOverview{grid-template-columns:minmax(0,1fr)}.adminActivityGrid{grid-template-columns:1fr}.adminActivity{grid-template-columns:minmax(0,1fr) auto;align-items:center}.adminActivity h3,.adminActivity p{grid-column:1}.adminActivityClock{grid-column:2;grid-row:1/3}.adminActivity button{grid-column:1/-1}.adminSection{padding:15px}.adminPointGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.adminHeader{margin-bottom:12px}.adminHeader .pill{font-size:10px;padding:6px}.adminTabs button{font-size:12px}.adminMatchItem{grid-template-columns:26px minmax(0,1fr) auto;gap:7px;padding:9px}.adminMatchNumber{width:25px;height:28px}.adminMatchItem button{grid-column:2/-1;width:100%}.adminMatchInfo strong{font-size:15px}.adminEditor{padding:12px}.adminFields{grid-template-columns:repeat(2,minmax(0,1fr))}.adminFields button{grid-column:1/-1}.adminSectionHeader h2{font-size:19px}}
 
-/* Interfaces tactiles */
+
 html,body{max-width:100%;margin:0}main,section,nav,.card,.rankCard,.sportCard{min-width:0}button{touch-action:manipulation;overflow-wrap:anywhere}input,select{min-width:0;max-width:100%}button:active:not(:disabled){filter:brightness(.94)}
 .passwordRow{display:flex;gap:7px;align-items:center}.passwordRow input{flex:1;min-width:0}.passwordRow button{flex-shrink:0;font-size:13px;padding:8px 12px}
 .juryMatch{padding:16px;text-align:left}.juryMatchHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.juryMatchHeader span{color:var(--muted);font-size:12px;font-weight:650}
@@ -94,6 +94,44 @@ html,body{max-width:100%;margin:0}main,section,nav,.card,.rankCard,.sportCard{mi
 }
 @media(max-width:380px){.top img{width:112px}.topName{font-size:13px}.juryScores .scoreControl{padding:7px}.juryScores .scoreButtons{gap:4px}.juryScores .scoreButtons button{min-height:57px;font-size:28px}.scoreTeam b{font-size:19px}.juryStart{min-width:88px;font-size:14px}.juryClockReadout strong{font-size:42px}.heroText h1{font-size:21px}.heroClock{min-width:98px}.heroClock strong{font-size:34px}.rankScore strong{font-size:32px}.rankScore{gap:4px}.adminTabs button{font-size:12px}.adminHeader h1{font-size:25px}}
 
-/* Choix et confirmations */
+
 #login{max-width:580px}.loginCard{padding:24px;box-shadow:0 5px 24px #1049670b}.loginCard .eyebrow{margin:0 0 6px}.loginCard h1{font-size:32px}.loginCard form{gap:18px;margin-top:22px}.activityPicker{padding:0;margin:0;border:0;min-width:0}.activityPicker legend{font-size:13px;font-weight:750;margin-bottom:10px;color:var(--ink)}.activityOptions{display:grid;gap:8px}.activityOption{position:relative;display:block!important;cursor:pointer;min-width:0}.activityOption input,.classChoice input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;margin:0;overflow:hidden}.activityTile{display:grid;grid-template-columns:46px minmax(0,1fr) 23px;align-items:center;gap:13px;padding:12px 15px;background:#fff;border:1px solid var(--line);border-radius:12px;min-height:72px;transition:border-color .15s,background .15s,box-shadow .15s}.sportIcon{width:44px;height:44px;display:grid;place-items:center;background:var(--choiceTint);color:var(--choice);border-radius:10px}.sportIcon svg{width:29px;height:29px}.activityName{font-weight:750;font-size:16px;color:var(--ink)}.selectionMark{width:21px;height:21px;border-radius:50%;border:2px solid #b8cad6;display:grid;place-items:center;background:white}.activityOption input:checked+.activityTile{background:var(--choiceTint);border-color:var(--choice);box-shadow:inset 0 0 0 1px var(--choice)}.activityOption input:checked+.activityTile .selectionMark{background:var(--choice);border-color:var(--choice)}.activityOption input:checked+.activityTile .selectionMark:after{content:"";width:8px;height:4px;border-left:2px solid white;border-bottom:2px solid white;transform:rotate(-45deg);margin-top:-2px}.activityOption input:focus-visible+.activityTile,.classChoice input:focus-visible+span{outline:3px solid #007bb6;outline-offset:3px}.loginError{background:#fff1ef;color:#a52c20;border:1px solid #efc6bf;border-radius:9px;padding:11px 13px;margin:0!important;font-size:13px;font-weight:650}.loginCard #loginButton{min-height:51px;font-size:16px}.loginCard .passwordRow input{height:48px}.classField{display:grid;gap:8px;font-size:13px;font-weight:700;min-width:0;grid-column:1/-1}.classChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0}.classChoice{position:relative;cursor:pointer;min-width:0}.classChoice span{display:grid;place-items:center;text-align:center;font-size:13px;font-weight:750;min-height:45px;border:1px solid var(--line);border-bottom:4px solid var(--choice);background:#fff;color:var(--ink);border-radius:8px}.classChoice input:checked+span{background:#e8f4fb;border-color:var(--choice);box-shadow:inset 0 0 0 1px var(--choice)}.confirmDialog{width:min(440px,calc(100% - 32px));padding:22px;border:1px solid var(--line);border-radius:16px;background:white;color:var(--ink);box-shadow:0 14px 50px #10496730;max-height:90dvh}.confirmDialog::backdrop{background:#12374c66}.confirmTop{display:flex;align-items:center;gap:11px}.confirmIcon{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:#fff2c7;color:#896300;font-size:21px;font-weight:850}.confirmDialog p{margin:16px 0 20px;color:var(--muted);font-size:15px;line-height:1.5}.confirmActions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.confirmActions button{min-height:48px}
 @media(max-width:600px){.loginCard{padding:17px}.loginCard h1{font-size:29px}.loginCard form{gap:15px}.activityTile{padding:10px 12px;min-height:65px;grid-template-columns:40px minmax(0,1fr) 21px;gap:10px}.sportIcon{width:39px;height:39px}.sportIcon svg{width:26px;height:26px}.activityName{font-size:15px}.confirmDialog{padding:17px}}
+
+#jury .juryMatchHeader{padding-bottom:8px;border-bottom:1px solid var(--line)}
+#jury .juryMatchHeader>span{background:#e9f3fa;padding:5px 9px;border-radius:7px;color:#104967;font-weight:750}
+#jury .juryMatch[data-match-status="running"] .juryMatchHeader>span{background:#e6f6ee;color:#006d42}
+#jury .juryMatchHeader>span.timeExpired{background:#fff0dd;color:#965000}
+#jury .juryClockBar.timeExpired{background:#fff4e3;border:1px solid #efce9d}
+#jury .juryClockBar.timeExpired strong{color:#9a4e00}
+#jury .juryStart{padding:13px 18px}
+#jury .juryDuration{padding:0;border:1px solid var(--line);border-radius:10px;margin:8px 0 12px;background:#fff}
+#jury .juryDuration summary{padding:12px;display:flex;align-items:center;gap:4px;min-height:46px;font-size:13px;color:var(--ink);list-style:none}
+#jury .juryDuration summary::-webkit-details-marker{display:none}
+#jury .juryDuration summary span{margin-left:auto;color:var(--blue);font-weight:750}
+#jury .juryDuration label{padding:0 12px 12px;margin:0}
+.juryPresets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 12px 10px}
+.juryPresets button{font-size:13px;padding:9px 4px;min-height:44px;background:#f4f8fb}
+.juryPresets button[aria-pressed="true"]{background:#e5f2fa;border-color:var(--blue);color:#005d89;box-shadow:inset 0 0 0 1px var(--blue)}
+#jury .juryScores .scoreControl{background:#fff;box-shadow:0 3px 12px #10496709}
+#jury .juryScores .scoreTeam b{color:var(--ink)}
+#jury .juryScores input{border:0;background:#f4f8fb;font-weight:850;font-size:clamp(36px,10vw,60px);border-radius:9px}
+#jury .juryScores .scoreButtons button{min-height:65px}
+#jury .juryScores .scoreButtons button:last-child{font-weight:750}
+#jury .juryValidate button{box-shadow:0 3px 10px #00945918}
+#jury .nextCard{border-left:4px solid #007bb6}
+#jury #juryPlanning summary{padding:7px 0}
+#login .loginCard{border-top:5px solid #007bb6}
+#login .loginError{line-height:1.5}
+#admin .adminSectionHeader p{max-width:65ch}
+@media(max-width:800px){
+ #jury .juryClockBar{position:sticky;top:8px;z-index:8}
+ #jury .juryStart{font-size:14px;min-width:104px;padding:10px;max-width:48%}
+ #jury .juryScores .scoreButtons button{min-height:65px}
+ #jury .juryMatchHeader>span{font-size:11px}
+ #jury .juryDuration summary{font-size:12px}
+ #jury .juryValidate button{min-height:54px}
+ #login .activityTile{min-height:68px}
+ #admin .adminTabs button{min-height:48px}
+}
+@media(max-width:360px){#jury .juryStart{font-size:12px;min-width:90px}#jury .juryClockBar{gap:8px;padding:10px}#jury .juryScores .scoreButtons button{min-height:57px}.juryPresets{gap:4px;padding:0 8px 8px}.juryPresets button{font-size:12px}}
