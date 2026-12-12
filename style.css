@@ -148,15 +148,21 @@ html,body{max-width:100%;margin:0}main,section,nav,.card,.rankCard,.sportCard{mi
 #podiumPlaces{min-height:0;align-items:end}
 #podium .podiumNames{min-height:82px;gap:4px}
 #podium .podiumTeam{display:flex;flex-direction:column;gap:2px}
-#podium .podiumTie{font-size:12px;font-weight:700}
+
 #podium .revealed .podiumTeam{animation:podiumReveal .45s ease-out both}
 #podiumClose{font-size:13px;min-height:42px;margin-top:4px;background:white}
 #podium .step{height:clamp(45px,17vh,180px)}
 #podium .p1 .step{height:clamp(65px,25vh,260px)}
 #podium .p3 .step{height:clamp(35px,12vh,130px)}
 @keyframes podiumReveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:600px){#podiumPlaces{gap:5px}#podium .podiumNames strong{font-size:clamp(16px,5vw,24px)}#podium .podiumNames span{font-size:12px}#podium .podiumNames{min-height:70px}#podium .step{font-size:40px}#podium h1{font-size:28px}#podium .stars{font-size:16px}#podium .podiumTie{font-size:10px}}
+@media(max-width:600px){#podiumPlaces{gap:5px}#podium .podiumNames strong{font-size:clamp(16px,5vw,24px)}#podium .podiumNames span{font-size:12px}#podium .podiumNames{min-height:70px}#podium .step{font-size:40px}#podium h1{font-size:28px}#podium .stars{font-size:16px}}
 @media(max-height:600px){#podium{justify-content:flex-start;gap:6px}#podium img{max-height:44px}#podium .podiumNames{min-height:50px}#podium .step{font-size:40px}}
 
 .adminTimePicker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.adminTimePicker button{border-bottom:4px solid var(--sport);font-size:14px;min-height:48px;padding:8px}.adminTimePicker button.active{background:#e8f4fb;color:var(--ink);outline:1px solid var(--sport)}
 @media(max-width:800px){.adminTimePicker{grid-template-columns:repeat(2,minmax(0,1fr))}.top nav{grid-template-columns:repeat(3,minmax(0,1fr))}.top #tbi{display:block}.top nav button{font-size:13px;padding:8px 4px}.adminTabs button{min-width:0;overflow-wrap:anywhere}}
+
+.basketQuick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}.basketQuick button{min-height:43px;padding:7px;font-size:17px;font-weight:800;color:var(--ink);background:#edf5fa}
+#podium .podiumNames .emptyPlace{font-size:32px;color:#a5b7c2}
+#podium .podiumTeam{padding:3px 0}#podium .podiumTeam+.podiumTeam{border-top:1px solid #dce8ef}
+#podium .podiumNames strong{overflow-wrap:anywhere}
+@media(max-width:400px){.basketQuick{gap:5px}.basketQuick button{font-size:15px}}

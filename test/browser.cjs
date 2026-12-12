@@ -48,7 +48,7 @@ const checkMobile=async p=>{await p.evaluate(()=>document.fonts.ready);assert(aw
    for(let i=1;i<=6;i++){
     await click(p,'#jury','jury-start');await button(p,'#jury','jury-pause').waitFor();
     if(i===1&&sport==='football'){const s=await data(p);assert.equal(s.cpfSportsV2.sports.football.matches.m1.duration,720);await click(p,'#jury','jury-pause');await button(p,'#jury','jury-resume').waitFor();await click(p,'#jury','jury-resume');await button(p,'#jury','jury-pause').waitFor();}
-    await click(p,'#jury','score:scoreA:1');await click(p,'#jury','score:scoreA:1');await click(p,'#jury','score:scoreB:1');
+    await click(p,'#jury','score:scoreA:1');await click(p,'#jury','score:scoreA:1');await click(p,'#jury','score:scoreB:1');if(sport==='basketball'){await click(p,'#jury','score:scoreA:2');await click(p,'#jury','score:scoreA:3');assert.equal(await p.locator('#scoreA').inputValue(),'7');}
     await p.locator('#scoreA').fill(String(5+i));await p.locator('#scoreB').fill('2');
     if(i===1&&sport==='football'){await p.reload();await p.locator('#scoreA').waitFor();assert.equal(await p.locator('#scoreA').inputValue(),'6');}
     await click(p,'#jury','jury-finish');await confirm(p);
