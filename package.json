@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "build": "npm test && node build.mjs",
-    "test": "node test/sports.cjs"
+    "test": "node test/sports.cjs",
+    "test:browser": "node test/browser.cjs"
   },
   "dependencies": {
     "firebase": "10.12.5",
     "jsqr": "1.4.0"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "playwright": "1.51.1"
   }
 }
