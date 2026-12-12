@@ -9,6 +9,7 @@ const f=M.fmt;
 let db,auth,root,state=null,loaded=false,connected=false,offset=0,role='',view='public',loginMode='jury',busy=false,error='',lastState=null,podiumKey='',scoreKeys={},draftKey='',adminEdit=null,adminDraft=null;
 let messageTimer,celebrationTimer,confettiToken=0,queue=[],celebrating=false,jurySignature='';
 let adminPage='home',adminSport='football',adminRenderKey='',adminContext='';
+let podiumPreviewAt=0,podiumPreviewState=null,podiumDismissedAt=0,podiumDismissedEpoch=0;
 const now=()=>Date.now()+offset;
 const canWrite=()=>connected&&loaded&&!busy&&!!role;
 const attr=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,7 +22,7 @@ const selectClass=(id,value)=>'<div class="classChoices" role="group" aria-label
 const number=id=>{const x=$(id);return x&&x.value.trim()!==''?Number(x.value):NaN;};
 function notify(text,bad=false){clearTimeout(messageTimer);$('message').textContent=text;$('message').className=bad?'bad':'good';$('message').hidden=false;messageTimer=setTimeout(()=>$('message').hidden=true,6500);}
 function setView(v){
- stopPlayerScan();view=v;document.body.dataset.view=v;window.scrollTo(0,0);['public','jury','admin','login'].forEach(k=>$(k).hidden=k!==v);
+ stopPlayerScan();podiumPreviewAt=0;podiumPreviewState=null;view=v;document.body.dataset.view=v;window.scrollTo(0,0);['public','jury','admin','login'].forEach(k=>$(k).hidden=k!==v);
  if(v!=='public'){document.body.classList.remove('tbi');$('exitTbi').hidden=true;}
  $('logout').hidden=!role;
  if(v==='jury'){draftKey='';jurySignature='';renderJury();}
@@ -34,8 +35,8 @@ function openLogin(mode){loginMode=mode;if(mode==='admin'&&role==='admin'){setVi
  $('roleLabel').hidden=mode==='admin';$('loginError').hidden=true;$('password').value='';$('password').type='password';$('togglePassword').textContent='Afficher';$('togglePassword').setAttribute('aria-pressed','false');setView('login');}
 $('togglePassword').onclick=()=>{const p=$('password'),show=p.type==='password';p.type=show?'text':'password';$('togglePassword').textContent=show?'Masquer':'Afficher';$('togglePassword').setAttribute('aria-pressed',String(show));};
 $('home').onclick=()=>setView('public');
-$('tbi').onclick=()=>{setView('public');document.body.classList.add('tbi');$('exitTbi').hidden=false;window.scrollTo(0,0);document.documentElement.requestFullscreen?.().catch(()=>{});tick();};
-$('exitTbi').onclick=()=>{document.body.classList.remove('tbi');$('exitTbi').hidden=true;document.exitFullscreen?.().catch(()=>{});tick();};
+$('tbi').onclick=()=>{podiumDismissedAt=0;podiumDismissedEpoch=0;setView('public');document.body.classList.add('tbi');$('exitTbi').hidden=false;window.scrollTo(0,0);document.documentElement.requestFullscreen?.().catch(()=>{});tick();};
+$('exitTbi').onclick=()=>{if(state?.config.podiumAt){podiumDismissedAt=state.config.podiumAt;podiumDismissedEpoch=state.epoch;}document.body.classList.remove('tbi');$('exitTbi').hidden=true;document.exitFullscreen?.().catch(()=>{});tick();};
 $('juryNav').onclick=()=>openLogin('jury');$('adminNav').onclick=()=>openLogin('admin');
 $('logout').onclick=async()=>{try{await auth.signOut();setView('public');}catch(e){console.warn('Sign out',e);notify('Déconnexion impossible. Réessayez.',true);}};
 
@@ -303,7 +304,7 @@ function adminPageContent(s){
   return adminSection('Points des classes','Les ajustements s’ajoutent aux scores des matchs.','<div class="adminPointGrid">'+M.totals(s).map(r=>'<div style="--sport:'+M.COLORS[r.c]+'"><span>'+className(r.c)+'</span><strong>'+r.points+' pts</strong><small>Ajustement : '+(s.adjustments[r.c]>=0?'+':'')+s.adjustments[r.c]+'</small></div>').join('')+'</div><div class="adminFieldTitle">Ajouter ou retirer des points</div><div class="adminFields"><div class="classField"><span>Classe</span>'+selectClass('adjustClass','A')+'</div>'+input('adjustDelta','Points (+ ou -)',0,-9999,9999)+buttons('adjust','Appliquer')+'</div>');
  }
  if(adminPage==='podium'){
-  return adminSection('Cérémonie finale',c.podiumAt?'Podium affiché sur le TBI.':'Révélez les trois premières places au moment de votre choix.','<div class="adminPodiumPreview"><span>★★<b>2</b></span><span>★★★<b>1</b></span><span>★<b>3</b></span></div><div class="adminActionGrid">'+buttons('podium-launch',c.podiumAt?'Rejouer le podium':'Lancer le podium','podiumAction')+buttons('podium-hide','Masquer le podium','outline')+buttons(c.closed?'reopen':'close',c.closed?'Rouvrir la compétition':'Clôturer les scores','outline')+'</div>');
+  return adminSection('Cérémonie finale',c.podiumAt?'Podium lancé sur les écrans.':'Révélez les trois premières places au moment de votre choix.','<div class="adminPodiumPreview"><span>★★<b>2</b></span><span>★★★<b>1</b></span><span>★<b>3</b></span></div><div class="podiumAdminState"><b>'+M.doneCount(s)+' / 18 matchs validés</b><span>'+(c.closed?'Scores clôturés':'Scores ouverts')+'</span></div><div class="adminActionGrid">'+buttons('podium-launch',c.podiumAt?'Rejouer le podium':'Lancer le podium','podiumAction')+buttons('podium-preview','Tester sur cet appareil','outline')+buttons('podium-hide','Masquer sur tous les écrans','outline')+buttons(c.closed?'reopen':'close',c.closed?'Rouvrir la compétition':'Clôturer les scores','outline')+'</div><p class="muted">Le test local ne clôture pas les scores. Le lancement officiel synchronise la cérémonie sur tous les écrans de classement, y compris le TBI.</p><a class="podiumScreenLink" href="?view=tbi" target="_blank" rel="noopener">Ouvrir le TBI dans un nouvel onglet ↗</a>');
  }
  return adminSection('Durées par défaut','Ces réglages restent disponibles même pendant la compétition.','<div class="adminFields">'+input('globalDuration','Durée totale (min)',c.duration/60,1,180)+buttons('global-duration','Modifier la durée')+'</div><div class="adminFields">'+input('defaultDuration','Futurs matchs (min)',c.matchDuration/60,1,180)+buttons('default-duration','Appliquer')+'</div>')+
  adminSection('Exporter les résultats','Téléchargez les scores et le classement.',buttons('export','Exporter les scores (CSV)','outline adminWide'))+
@@ -317,7 +318,7 @@ function renderAdmin(){
   if(adminContext&&adminPage==='time'){for(const k of Object.keys(adminDraft||{}))if(k.startsWith(adminSport+'-'))delete adminDraft[k];}
   adminContext=context;
  }
- const relevant=adminPage==='players'?[players[adminSport],playerLoaded[adminSport],playerClass]:adminPage==='time'?[c,ss]:adminPage==='matches'?[ss,adminEdit,c.closed]:adminPage==='points'?[M.totals(s),s.adjustments]:adminPage==='settings'?[c.duration,c.matchDuration,c.closed]:adminPage==='podium'?[c.closed,c.podiumAt]:[c,s.sports];
+ const relevant=adminPage==='players'?[players[adminSport],playerLoaded[adminSport],playerClass]:adminPage==='time'?[c,ss]:adminPage==='matches'?[ss,adminEdit,c.closed]:adminPage==='points'?[M.totals(s),s.adjustments]:adminPage==='settings'?[c.duration,c.matchDuration,c.closed]:adminPage==='podium'?[c.closed,c.podiumAt,M.totals(s),M.doneCount(s)]:[c,s.sports];
  const key=JSON.stringify([s.epoch,adminPage,adminSport,relevant]);
  if(adminRenderKey===key&&el.querySelector('.adminTabs')){const pill=el.querySelector('.adminHeader .pill');if(pill)pill.textContent=c.closed?'Clôturé':M.doneCount(s)+' / 18 matchs';refreshDisabled();return;}
  adminRenderKey=key;
@@ -339,7 +340,7 @@ function renderEditor(){
 }
 
 function refreshDisabled(){
- document.querySelectorAll('[data-action]').forEach(b=>{const k=b.dataset.action;if(['edit-close','export'].includes(k)||/^(page:|sport:|time:|edit:|player-class:)/.test(k)){b.disabled=false;return;}b.disabled=!canWrite()||!state&&k!=='initialize';if(view==='admin'&&state?.config.closed&&/^(global|football|basketball|tennis)-(start|pause|delta:|set)/.test(k))b.disabled=true;});
+ document.querySelectorAll('[data-action]').forEach(b=>{const k=b.dataset.action;if(['edit-close','export','podium-preview'].includes(k)||/^(page:|sport:|time:|edit:|player-class:)/.test(k)){b.disabled=false;return;}b.disabled=!canWrite()||!state&&k!=='initialize';if(view==='admin'&&state?.config.closed&&/^(global|football|basketball|tennis)-(start|pause|delta:|set)/.test(k))b.disabled=true;});
  if(view==='jury'&&state&&sport(role)){const id=M.nextId(state.sports[role]),m=state.sports[role].matches[id],editable=!!m&&m.status!=='ready'&&!state.config.closed&&!busy;const b=document.querySelector('[data-action="jury-finish"]');if(b)b.disabled=!canWrite()||!editable;document.querySelectorAll('#jury [data-action^="score:"]').forEach(b=>b.disabled=!editable);for(const k of ['scoreA','scoreB'])if($(k))$(k).disabled=!editable;if($('jurySaveHint'))$('jurySaveHint').textContent=!connected?'Hors ligne : score conservé sur cet appareil. Reconnectez-vous pour valider.':busy?'Enregistrement en cours…':'Le prochain match s’affiche après validation.';}
 }
 
@@ -395,12 +396,24 @@ async function handle(action){
  if(action==='adjust'){const c=$('adjustClass').value,d=number('adjustDelta');if(!M.integer(d,-9999,9999)||!d)return notify('Entrez un nombre de points non nul.',true);if(!await confirmAction('Modifier les points de '+className(c)+' de '+d+' ?'))return;await adminChange(s=>{const n=s.adjustments[c]+d;if(!M.integer(n,-99999,99999))return 'Ajustement hors limite.';s.adjustments[c]=n;s.config.podiumAt=0;});return;}
  if(action==='default-duration'){const n=number('defaultDuration');if(!M.integer(n,1,180))return notify('Durée invalide.',true);await adminChange(s=>{s.config.matchDuration=n*60;for(const x of M.SPORTS)for(const id of M.IDS){const m=s.sports[x.id].matches[id];if(m.status==='ready'){Object.assign(m,M.timer(n*60));m.rev++;}}});resetDraft();renderAdmin();return;}
  if(action==='global-duration'){const n=number('globalDuration');if(!M.integer(n,1,180))return notify('Durée invalide.',true);await adminChange(s=>M.setDuration(s.config,n*60,now()));resetDraft();renderAdmin();return;}
- if(action==='close'||action==='podium-launch'){
-  if(!await confirmAction((action==='close'?'Clôturer les scores ?':'Clôturer et lancer le podium ?')+' '+(18-M.doneCount(state))+' match(s) non validé(s).'))return;
-  await adminChange(s=>{s.config.closed=true;if(s.config.status==='running')M.pause(s.config,now());for(const x of M.SPORTS)for(const id of M.IDS){const m=s.sports[x.id].matches[id];if(m.status==='running'){M.pause(m,now());m.rev++;}}s.config.podiumAt=action==='podium-launch'?now()+500:0;});return;
+ if(action==='podium-preview'){
+  podiumPreviewState=M.copy(state);podiumPreviewAt=now();podiumKey='';renderPodium();return;
  }
- if(action==='podium-hide'){await adminChange(s=>{s.config.podiumAt=0;});return;}
- if(action==='reopen'){await adminChange(s=>{s.config.closed=false;s.config.podiumAt=0;});return;}
+ if(action==='close'||action==='podium-launch'){
+  const epoch=state.epoch,launch=action==='podium-launch';
+  if(!await confirmAction((launch?'Clôturer les scores et afficher le podium sur tous les écrans ?':'Clôturer les scores ?')+' '+(18-M.doneCount(state))+' match(s) non validé(s).',launch?'Lancer le podium':'Clôturer les scores',launch?'Lancer':'Clôturer'))return;
+  if(role!=='admin'||state?.epoch!==epoch)return notify('La compétition a changé. Réessayez.',true);
+  const ok=await adminChange(s=>{
+   s.config.closed=true;
+   if(s.config.status==='running')M.pause(s.config,now());
+   for(const x of M.SPORTS)for(const id of M.IDS){const m=s.sports[x.id].matches[id];if(m.status==='running'){M.pause(m,now());m.rev++;}}
+   s.config.podiumAt=launch?Math.max(Math.floor(now())+800,(s.config.podiumAt||0)+1):0;
+  });
+  if(ok&&launch){podiumPreviewState=null;podiumPreviewAt=0;podiumDismissedAt=0;podiumDismissedEpoch=0;podiumKey='';notify('Podium lancé sur tous les écrans.');renderPodium();}
+  return;
+ }
+ if(action==='podium-hide'){if(await adminChange(s=>{s.config.podiumAt=0;})){podiumPreviewAt=0;podiumPreviewState=null;renderPodium();}return;}
+ if(action==='reopen'){if(await adminChange(s=>{s.config.closed=false;s.config.podiumAt=0;})){podiumPreviewAt=0;podiumPreviewState=null;renderPodium();}return;}
  if(action==='reset'){if(await confirmAction('Effacer les 18 nouveaux scores et revenir au planning initial ?')&&await confirmAction('Confirmez la réinitialisation définitive.'))await adminChange(s=>{const fresh=M.initial();fresh.epoch=Math.max(s.epoch+1,Date.now());for(const x of M.SPORTS)for(const id of M.IDS)fresh.sports[x.id].matches[id].epoch=fresh.epoch;Object.assign(s,fresh);});return;}
  if(action==='export'){const rows=[['Sport','Match','Classe 1','Classe 2','Score 1','Score 2','Statut']];for(const x of M.SPORTS)M.IDS.forEach((id,i)=>{const m=state.sports[x.id].matches[id];rows.push([x.name,i+1,m.a,m.b,m.scoreA,m.scoreB,m.status]);});rows.push([],['Classe','Ajustement','Total'],...M.totals(state).map(x=>[x.c,state.adjustments[x.c],x.points]));const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='CPF-QR-QUEST-resultats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
  const split=action.indexOf('-'),sid=action.slice(0,split),cmd=action.slice(split+1);if(sid!=='global'&&!sport(sid))return;
@@ -424,9 +437,34 @@ function tick(){
 }
 function enqueue(x){if(view!=='public'||state?.config.podiumAt)return;queue.push(x);if(!celebrating)nextCelebration();}
 function nextCelebration(){if(!queue.length||view!=='public'||state?.config.podiumAt){queue=[];celebrating=false;return;}celebrating=true;const {s,m}=queue.shift();const e=$('celebration');e.innerHTML='<p class="eyebrow">'+sport(s).name+' - Points enregistrés</p><div class="gainPair"><div style="--accent:'+M.COLORS[m.a]+'"><b>'+className(m.a)+'</b><strong>+'+m.scoreA+'</strong></div><div style="--accent:'+M.COLORS[m.b]+'"><b>'+className(m.b)+'</b><strong>+'+m.scoreB+'</strong></div></div>';e.hidden=false;confetti(false);clearTimeout(celebrationTimer);celebrationTimer=setTimeout(()=>{e.hidden=true;nextCelebration();},2800);}
-function confetti(finale){if(!document.body.classList.contains('tbi')||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const canvas=$('confetti'),ctx=canvas.getContext('2d');if(!ctx)return;const token=++confettiToken,w=innerWidth,h=innerHeight,scale=Math.min(devicePixelRatio||1,1.5);canvas.width=w*scale;canvas.height=h*scale;canvas.hidden=false;const count=finale?200:100,duration=finale?4600:2600,colors=Object.values(M.COLORS),parts=Array.from({length:count},(_,i)=>({x:Math.random()*w,y:-30-Math.random()*h*.5,v:80+Math.random()*180,angle:Math.random()*6,spin:Math.random()*8-4,c:colors[i%4],size:5+Math.random()*10}));let start;
- function frame(t){if(token!==confettiToken)return;start??=t;const dt=(t-start)/1000;if(t-start>duration||view!=='public'||!document.body.classList.contains('tbi')){canvas.hidden=true;return;}ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);for(const p of parts){ctx.save();ctx.translate(p.x+Math.sin(dt*3+p.angle)*30,p.y+p.v*dt+h*.12*dt*dt);ctx.rotate(p.angle+p.spin*dt);ctx.fillStyle=p.c;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*1.5);ctx.restore();}requestAnimationFrame(frame);}requestAnimationFrame(frame);}
-function renderPodium(){const at=state?.config?.podiumAt,show=at&&state.config.closed&&view==='public'&&document.body.classList.contains('tbi');$('podium').hidden=!show;if(!show){podiumKey='';return;}const stage=M.podiumStage(at,now()),key=at+'|'+stage;if(podiumKey===key)return;podiumKey=key;$('celebration').hidden=true;const ranks=M.totals(state);$('podiumTitle').textContent=['Le moment tant attendu...','Troisième place','Deuxième place','Félicitations !'][stage];$('podiumPlaces').innerHTML=[2,1,3].map(r=>{const reveal=stage>=4-r,rows=ranks.filter(x=>x.rank===r);return '<div class="podiumPlace p'+r+'"><div class="stars">'+('★ '.repeat(4-r))+'</div><div class="podiumNames">'+(reveal?(rows.map(x=>'<strong>'+className(x.c)+'</strong><span>'+x.points+' pts</span>').join('')||'<span>Non attribuée</span>'):'<strong>?</strong>')+'</div><div class="step">'+r+'</div></div>';}).join('');if(stage===3&&now()-at<12000)confetti(true);}
+function confetti(finale){if(!(finale?!$('podium').hidden:document.body.classList.contains('tbi'))||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const canvas=$('confetti'),ctx=canvas.getContext('2d');if(!ctx)return;const token=++confettiToken,w=innerWidth,h=innerHeight,scale=Math.min(devicePixelRatio||1,1.5);canvas.width=w*scale;canvas.height=h*scale;canvas.hidden=false;const count=finale?200:100,duration=finale?4600:2600,colors=Object.values(M.COLORS),parts=Array.from({length:count},(_,i)=>({x:Math.random()*w,y:-30-Math.random()*h*.5,v:80+Math.random()*180,angle:Math.random()*6,spin:Math.random()*8-4,c:colors[i%4],size:5+Math.random()*10}));let start;
+ function frame(t){if(token!==confettiToken)return;start??=t;const dt=(t-start)/1000;if(t-start>duration||(finale?$('podium').hidden:view!=='public'||!document.body.classList.contains('tbi'))){canvas.hidden=true;return;}ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);for(const p of parts){ctx.save();ctx.translate(p.x+Math.sin(dt*3+p.angle)*30,p.y+p.v*dt+h*.12*dt*dt);ctx.rotate(p.angle+p.spin*dt);ctx.fillStyle=p.c;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*1.5);ctx.restore();}requestAnimationFrame(frame);}requestAnimationFrame(frame);}
+function renderPodium(){
+ const preview=!!podiumPreviewState&&podiumPreviewAt>0&&view==='admin'&&role==='admin';
+ const source=preview?podiumPreviewState:state,at=preview?podiumPreviewAt:source?.config?.podiumAt;
+ const dismissed=podiumDismissedAt===at&&podiumDismissedEpoch===source?.epoch;
+ const official=!!at&&source?.config?.closed&&(view==='public'||(view==='admin'&&role==='admin'&&adminPage==='podium'))&&!dismissed;
+ const show=preview||official,el=$('podium');
+ el.hidden=!show;
+ if(!show){if(podiumKey){podiumKey='';confettiToken++;$('confetti').hidden=true;}return;}
+ const stage=M.podiumStage(at,now()),ranks=M.totals(source),key=[preview?'preview':'official',source.epoch,at,stage,JSON.stringify(ranks)].join('|');
+ if(podiumKey===key)return;
+ podiumKey=key;clearTimeout(celebrationTimer);queue=[];celebrating=false;$('celebration').hidden=true;
+ $('podiumMode').textContent=preview?'APERÇU LOCAL':'CHAMPIONNAT INTERCLASSES';
+ $('podiumClose').textContent=preview||view==='admin'?'Retour à l’administration':'Retour au classement';
+ $('podiumTitle').textContent=['Le moment tant attendu…','Troisième place','Deuxième place','Félicitations !'][stage];
+ $('podiumPlaces').innerHTML=[2,1,3].map(r=>{
+  const reveal=stage>=4-r,rows=ranks.filter(x=>x.rank===r);
+  const names=reveal?(rows.length?rows.map(x=>'<div class="podiumTeam"><strong>'+className(x.c)+'</strong><span>'+x.points+' pts</span></div>').join('')+(rows.length>1?'<small class="podiumTie">Ex æquo</small>':''):'<span>Non attribuée</span>'):'<strong>?</strong>';
+  return '<div class="podiumPlace p'+r+(reveal?' revealed':'')+'"><div class="stars">'+('★ '.repeat(4-r))+'</div><div class="podiumNames">'+names+'</div><div class="step">'+r+'</div></div>';
+ }).join('');
+ if(stage===3&&now()-at<15000)confetti(true);
+}
+$('podiumClose').onclick=()=>{
+ if(podiumPreviewState){podiumPreviewState=null;podiumPreviewAt=0;}
+ if(state?.config?.podiumAt){podiumDismissedAt=state.config.podiumAt;podiumDismissedEpoch=state.epoch;}
+ renderPodium();
+};
 function connect(){try{const app=window.firebase.initializeApp(window.CPF_FIREBASE_CONFIG);db=app.database();auth=app.auth();root=db.ref(path);
  auth.onAuthStateChanged(u=>{role=M.role(u?.email);watchPlayers();$('logout').hidden=!role;if(!role&&['jury','admin'].includes(view))setView('public');refreshDisabled();});
  db.ref('.info/serverTimeOffset').on('value',x=>offset=x.val()||0);
