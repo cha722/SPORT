@@ -26,7 +26,7 @@ const checkMobile=async p=>{await p.evaluate(()=>document.fonts.ready);assert(aw
   browser=await chromium.launch({headless:true});
   const ctx=await browser.newContext({viewport:{width:360,height:740},acceptDownloads:true,reducedMotion:'reduce'});
   async function page(query){const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url+query);return p;}
-  async function login(p,role){await p.locator('#login').waitFor({state:'visible'});if(role!=='admin')await p.locator('input[name="loginSport"][value="'+role+'"]').check({force:true});await p.locator('#password').fill('test-only');await p.locator('#loginButton').click();await p.locator(role==='admin'?'#admin':'#jury').waitFor({state:'visible'});}
+  async function login(p,role){await p.locator('#login').waitFor({state:'visible'});if(role!=='admin')await p.locator('.activityOption').filter({has:p.locator('input[name="loginSport"][value="'+role+'"]')}).click();await p.locator('#password').fill('test-only');await p.locator('#loginButton').click();await p.locator(role==='admin'?'#admin':'#jury').waitFor({state:'visible'});}
   const admin=await page('/?view=admin'),tbi=await page('/?view=tbi');
   await admin.locator('#password').fill('wrong');await admin.locator('#loginButton').click();await admin.locator('#loginError').waitFor({state:'visible'});assert((await admin.locator('#loginError').textContent()).includes('Mot de passe incorrect'));
   await login(admin,'admin');await admin.locator('#admin .adminTabs').waitFor();
