@@ -157,3 +157,6 @@ html,body{max-width:100%;margin:0}main,section,nav,.card,.rankCard,.sportCard{mi
 @keyframes podiumReveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:600px){#podiumPlaces{gap:5px}#podium .podiumNames strong{font-size:clamp(16px,5vw,24px)}#podium .podiumNames span{font-size:12px}#podium .podiumNames{min-height:70px}#podium .step{font-size:40px}#podium h1{font-size:28px}#podium .stars{font-size:16px}#podium .podiumTie{font-size:10px}}
 @media(max-height:600px){#podium{justify-content:flex-start;gap:6px}#podium img{max-height:44px}#podium .podiumNames{min-height:50px}#podium .step{font-size:40px}}
+
+.adminTimePicker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.adminTimePicker button{border-bottom:4px solid var(--sport);font-size:14px;min-height:48px;padding:8px}.adminTimePicker button.active{background:#e8f4fb;color:var(--ink);outline:1px solid var(--sport)}
+@media(max-width:800px){.adminTimePicker{grid-template-columns:repeat(2,minmax(0,1fr))}.top nav{grid-template-columns:repeat(3,minmax(0,1fr))}.top #tbi{display:block}.top nav button{font-size:13px;padding:8px 4px}.adminTabs button{min-width:0;overflow-wrap:anywhere}}

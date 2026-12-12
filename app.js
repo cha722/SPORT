@@ -8,7 +8,7 @@ const team=(c,id)=>c+sport(id).number;
 const f=M.fmt;
 let db,auth,root,state=null,loaded=false,connected=false,offset=0,role='',view='public',loginMode='jury',busy=false,error='',lastState=null,podiumKey='',scoreKeys={},draftKey='',adminEdit=null,adminDraft=null;
 let messageTimer,celebrationTimer,confettiToken=0,queue=[],celebrating=false,jurySignature='';
-let adminPage='home',adminSport='football',adminRenderKey='',adminContext='';
+let adminPage='home',adminSport='football',adminRenderKey='',adminContext='',adminTimeTarget='global';
 let podiumPreviewAt=0,podiumPreviewState=null,podiumDismissedAt=0,podiumDismissedEpoch=0;
 const now=()=>Date.now()+offset;
 const canWrite=()=>connected&&loaded&&!busy&&!!role;
@@ -26,7 +26,7 @@ function setView(v){
  if(v!=='public'){document.body.classList.remove('tbi');$('exitTbi').hidden=true;}
  $('logout').hidden=!role;
  if(v==='jury'){draftKey='';jurySignature='';renderJury();}
- if(v==='admin'){adminPage='home';adminSport='football';adminRenderKey='';adminContext='';adminEdit=null;adminDraft={};renderAdmin();}
+ if(v==='admin'){adminPage='home';adminSport='football';adminTimeTarget='global';adminRenderKey='';adminContext='';adminEdit=null;adminDraft={};renderAdmin();}
  renderPublic();tick();
 }
 function openLogin(mode){loginMode=mode;if(mode==='admin'&&role==='admin'){setView('admin');return;}if(mode==='jury'&&sport(role)){setView('jury');return;}
@@ -60,7 +60,7 @@ $('loginForm').onsubmit=async e=>{
 };
 function connection(){const el=$('connection');el.textContent=error?'Le service est momentanément indisponible. Réessayez.':!loaded?'Connexion en cours…':!connected?'Hors ligne - consultation uniquement':!state?'Le championnat n’a pas encore commencé.':'Connecté';el.className='connection '+(error||!connected?'warning':'');}
 function receive(raw){
- const prev=state;state=M.validState(raw)?raw:null;loaded=true;error='';connection();
+ const prev=state;state=M.validState(raw)?raw:null;loaded=true;error='';if(!state){jurySignature='';adminRenderKey='';}connection();
  if(prev&&state&&prev.epoch===state.epoch){
   for(const s of M.SPORTS)for(const id of M.IDS){
    const a=prev.sports[s.id].matches[id],b=state.sports[s.id].matches[id];
@@ -71,12 +71,13 @@ function receive(raw){
 }
 async function transact(ref,change,allowEmpty=false){
  if(!canWrite()){notify('Connexion et autorisation nécessaires.',true);return false;}
- busy=true;refreshDisabled();let reason='',applied=false,first=true;
+ busy=true;refreshDisabled();let reason='',applied=false;
  try{
-  const res=await ref.transaction(raw=>{
+  await ref.once('value');
+ const res=await ref.transaction(raw=>{
    applied=false;reason='';
-   if(!raw&&!allowEmpty){if(first){first=false;return null;}reason='Données indisponibles.';return;}
-   first=false;const next=raw?M.copy(raw):null;
+   if(!raw&&!allowEmpty){reason='Données indisponibles. Réessayez.';return;}
+   const next=raw?M.copy(raw):null;
    const result=change(next);
    if(typeof result==='string'){reason=result;return;}
    if(!result){reason='Opération impossible.';return;}
@@ -171,7 +172,8 @@ async function savePlayers(){
  const sid=adminSport,cl=playerClass,key=playerKey(),updates={};
  const fields=[...$('admin').querySelectorAll('[data-player-id]')];
  if(fields.length!==6)return;
- for(const el of fields){const p=M.parsePlayerId(el.dataset.playerId),name=el.value.trim();if(!p||p.sid!==sid||p.cl!==cl||name.length>100)return notify('Vérifiez les noms saisis.',true);updates['names/'+p.id]=name||null;}
+ for(const el of fields){const p=M.parsePlayerId(el.dataset.playerId),name=el.value.trim();if(!p||p.sid!==sid||p.cl!==cl||name.length>100)return notify('Vérifiez les noms saisis.',true);if(name!==playerName(sid,p.id)){updates['names/'+p.id]=name||null;for(const mid of M.IDS)if(players[sid]?.checks?.[mid]?.[p.id]!=null)updates['checks/'+mid+'/'+p.id]=null;}}
+ if(!Object.keys(updates).length){delete playerDraft[key];return notify('Aucun changement à enregistrer.');}
  busy=true;refreshDisabled();
  try{await playersRef(sid).update(updates);delete playerDraft[key];notify('Joueurs enregistrés');if(view==='admin'&&adminPage==='players'){adminRenderKey='';renderAdmin();}}
  catch(e){console.warn('Players save',e.code);notify('Enregistrement impossible. Vérifiez vos autorisations.',true);}
@@ -200,7 +202,7 @@ async function markPlayer(raw,toggle=false){
  if(p.sid!==ctx.sid)return notify('Cette carte appartient à une autre activité.',true);
  if(![ctx.m.a,ctx.m.b].includes(p.cl))return notify('Ce joueur ne participe pas à ce match.',true);
  const name=playerName(ctx.sid,p.id);if(!name)return notify('Cette carte n’est pas encore attribuée.',true);
- const prior=isPresent(ctx,p.id);if(prior&&!toggle)return notify(name+' : déjà vérifié.');
+ const prior=isPresent(ctx,p.id);if(prior&&!toggle)return notify(name+' : déjà vérifié.');if(attendanceContext()?.key!==ctx.key)return notify('Le match a changé.',true);
  checking=true;
  try{await playersRef(ctx.sid).child('checks/'+ctx.id+'/'+p.id).set(prior?null:ctx.epoch);notify(name+(prior?' : présence annulée.':' : présence validée.'));}
  catch(e){console.warn('Attendance',e.code);notify('Impossible de valider cette présence.',true);}
@@ -233,7 +235,7 @@ function renderJury(){
  if(!state){el.innerHTML='<div class="card"><h1>'+s.name+'</h1><p>En attente de la préparation du championnat.</p></div>';return;}
  const ss=state.sports[s.id],id=M.nextId(ss),m=ss.matches[id],key=state.epoch+'|'+s.id+'|'+id+'|'+m?.a+'|'+m?.b;
  const signature=JSON.stringify([state.epoch,state.config.closed,ss]);if(signature===jurySignature)return;jurySignature=signature;
- const same=draftKey===key&&$('scoreA'),cached=readScoreDraft(key),focused=document.activeElement?.id;
+ const same=draftKey===key&&$('scoreA'),cached=readScoreDraft(key),focused=document.activeElement?.id,attendanceOpen=!!$('attendanceDetails')?.open;
  const draftA=same?$('scoreA').value:cached.a,draftB=same?$('scoreB').value:cached.b;
  const edited=!!(same&&$('juryMinutes')?.dataset.edited==='yes');
  const duration=edited?$('juryMinutes').value:m?Math.round(m.duration/60):10;
@@ -260,7 +262,7 @@ function renderJury(){
  '<details id="juryPlanning" class="card" '+(planningOpen?'open':'')+'><summary>Voir le planning complet</summary><div class="matchList">'+M.IDS.map((k,i)=>{const x=ss.matches[k];return '<div><span>'+ (i+1)+'. '+team(x.a,s.id)+' - '+team(x.b,s.id)+'</span><b>'+(x.status==='done'?x.scoreA+' - '+x.scoreB:status(x))+'</b></div>';}).join('')+'</div></details>';
  if(focused&&same&&$(focused))$(focused).focus({preventScroll:true});
  if($('juryMinutes')){if(edited)$('juryMinutes').dataset.edited='yes';$('juryMinutes').oninput=()=>{ $('juryMinutes').dataset.edited='yes';updateDurationChoice();};updateDurationChoice();}
- if(changed&&view==='jury'){stopPlayerScan();window.scrollTo(0,0);}renderAttendance();
+ if(changed&&view==='jury'){stopPlayerScan();window.scrollTo(0,0);}renderAttendance();if(!changed&&attendanceOpen&&$('attendanceDetails'))$('attendanceDetails').open=true;
  refreshDisabled();
 }
 $('jury').addEventListener('input',e=>{if(['scoreA','scoreB'].includes(e.target.id))saveScoreDraft();});
@@ -294,7 +296,8 @@ function adminPageContent(s){
   '<h2 class="adminSubheading">Activités</h2><div class="adminActivityGrid">'+M.SPORTS.map(q=>{const qs=s.sports[q.id],mid=M.nextId(qs),v=qs.matches[mid],done=M.IDS.filter(k=>qs.matches[k].status==='done').length;return '<article class="card adminActivity" style="--sport:'+q.color+'"><h3>'+q.name+'</h3><p class="muted">'+done+' / 6 matchs validés</p><strong class="adminActivityClock" data-timer="'+q.id+'">'+(v?f(M.remaining(v,now())):'-')+'</strong><p>'+(v?team(v.a,q.id)+' - '+team(v.b,q.id):'Activité terminée')+'</p>'+buttons('time:'+q.id,'Gérer le chrono','outline')+'</article>';}).join('')+'</div>';
  }
  if(adminPage==='time'){
-  return '<div class="adminOverview">'+adminSection('Chronomètre général','Temps de toute la compétition.',timerControls('global',c))+adminSection(x.name,m?'Match '+(M.IDS.indexOf(id)+1)+' : '+team(m.a,x.id)+' - '+team(m.b,x.id):'Activité terminée',adminSportsNav()+(m?timerControls(x.id,m):'<p class="muted">Aucun match restant.</p>'))+'</div>';
+  const tabs=[{id:'global',name:'Général',color:'#007bb6'},...M.SPORTS].map(q=>'<button data-action="clock:'+q.id+'" class="'+(adminTimeTarget===q.id?'active':'outline')+'" style="--sport:'+q.color+'" aria-pressed="'+(adminTimeTarget===q.id)+'">'+q.name+'</button>').join('');
+  return '<div class="adminTimePicker">'+tabs+'</div>'+(adminTimeTarget==='global'?adminSection('Chronomètre général','Temps de toute la compétition.',timerControls('global',c)):adminSection(x.name,m?'Match '+(M.IDS.indexOf(id)+1)+' : '+team(m.a,x.id)+' - '+team(m.b,x.id):'Activité terminée',m?timerControls(x.id,m):'<p class="muted">Aucun match restant.</p>'));
  }
  if(adminPage==='matches'){
   const list='<div class="adminMatchList">'+M.IDS.map((k,i)=>{const q=ss.matches[k];return '<div class="adminMatchItem"><div class="adminMatchNumber">'+(i+1)+'</div><div class="adminMatchInfo"><strong>'+team(q.a,x.id)+' - '+team(q.b,x.id)+'</strong><small>'+status(q)+'</small></div><span class="adminMatchScore">'+(q.status==='done'?q.scoreA+' - '+q.scoreB:'-')+'</span>'+buttons('edit:'+x.id+':'+k,'Modifier','outline')+'</div>';}).join('')+'</div>';
@@ -313,13 +316,13 @@ function adminPageContent(s){
 function renderAdmin(){
  const el=$('admin');if(role!=='admin'){setView('public');return;}
  if(!state){adminRenderKey='';el.innerHTML='<div class="card"><h1>Administration</h1><p>Préparer les 18 matchs. Les anciennes données restent conservées.</p>'+buttons('initialize','Préparer le championnat')+'</div>';refreshDisabled();return;}
- const s=state,c=s.config,ss=s.sports[adminSport],context=[s.epoch,adminPage,adminSport,M.nextId(ss)].join('|');
+ const s=state,c=s.config,ss=s.sports[adminSport],context=[s.epoch,adminPage,adminSport,adminTimeTarget,M.nextId(ss)].join('|');
  if(context!==adminContext){
   if(adminContext&&adminPage==='time'){for(const k of Object.keys(adminDraft||{}))if(k.startsWith(adminSport+'-'))delete adminDraft[k];}
   adminContext=context;
  }
  const relevant=adminPage==='players'?[players[adminSport],playerLoaded[adminSport],playerClass]:adminPage==='time'?[c,ss]:adminPage==='matches'?[ss,adminEdit,c.closed]:adminPage==='points'?[M.totals(s),s.adjustments]:adminPage==='settings'?[c.duration,c.matchDuration,c.closed]:adminPage==='podium'?[c.closed,c.podiumAt,M.totals(s),M.doneCount(s)]:[c,s.sports];
- const key=JSON.stringify([s.epoch,adminPage,adminSport,relevant]);
+ const key=JSON.stringify([s.epoch,adminPage,adminSport,adminTimeTarget,relevant]);
  if(adminRenderKey===key&&el.querySelector('.adminTabs')){const pill=el.querySelector('.adminHeader .pill');if(pill)pill.textContent=c.closed?'Clôturé':M.doneCount(s)+' / 18 matchs';refreshDisabled();return;}
  adminRenderKey=key;
  const focused=document.activeElement?.id;
@@ -340,7 +343,7 @@ function renderEditor(){
 }
 
 function refreshDisabled(){
- document.querySelectorAll('[data-action]').forEach(b=>{const k=b.dataset.action;if(['edit-close','export','podium-preview'].includes(k)||/^(page:|sport:|time:|edit:|player-class:)/.test(k)){b.disabled=false;return;}b.disabled=!canWrite()||!state&&k!=='initialize';if(view==='admin'&&state?.config.closed&&/^(global|football|basketball|tennis)-(start|pause|delta:|set)/.test(k))b.disabled=true;});
+ document.querySelectorAll('[data-action]').forEach(b=>{const k=b.dataset.action;if(['edit-close','export','podium-preview'].includes(k)||/^(page:|sport:|time:|clock:|edit:|player-class:)/.test(k)){b.disabled=false;return;}b.disabled=!canWrite()||!state&&k!=='initialize';if(view==='admin'&&state?.config.closed&&/^(global|football|basketball|tennis)-(start|pause|delta:|set)/.test(k))b.disabled=true;});
  if(view==='jury'&&state&&sport(role)){const id=M.nextId(state.sports[role]),m=state.sports[role].matches[id],editable=!!m&&m.status!=='ready'&&!state.config.closed&&!busy;const b=document.querySelector('[data-action="jury-finish"]');if(b)b.disabled=!canWrite()||!editable;document.querySelectorAll('#jury [data-action^="score:"]').forEach(b=>b.disabled=!editable);for(const k of ['scoreA','scoreB'])if($(k))$(k).disabled=!editable;if($('jurySaveHint'))$('jurySaveHint').textContent=!connected?'Hors ligne : score conservé sur cet appareil. Reconnectez-vous pour valider.':busy?'Enregistrement en cours…':'Le prochain match s’affiche après validation.';}
 }
 
@@ -373,22 +376,22 @@ async function handle(action){
  if(action.startsWith('jury-')){
   if(view!=='jury'||!sport(role)||!canWrite())return;
   const id=M.nextId(state.sports[role]);if(!id)return;const m=state.sports[role].matches[id];
-  if(action==='jury-start'){const n=number('juryMinutes');if(!M.integer(n,1,180))return notify('Durée entre 1 et 180 minutes.',true);await juryChange(id,v=>{if(v.status!=='ready')return 'Match déjà démarré.';v.duration=n*60;v.remaining=v.duration;return M.start(v,now());});}
+  if(action==='jury-start'){const edited=$('juryMinutes')?.dataset.edited==='yes',n=number('juryMinutes');if(edited&&!M.integer(n,1,180))return notify('Durée entre 1 et 180 minutes.',true);await juryChange(id,v=>{if(v.status!=='ready')return 'Match déjà démarré.';if(edited){v.duration=n*60;v.remaining=v.duration;}return M.start(v,now());});}
   if(action==='jury-pause')await juryChange(id,v=>M.pause(v,now()));
   if(action==='jury-resume')await juryChange(id,v=>M.start(v,now()));
   if(action==='jury-finish'){const a=number('scoreA'),b=number('scoreB');if(!M.integer(a,0,9999)||!M.integer(b,0,9999))return notify('Saisissez deux scores valides.',true);const submittedKey=draftKey,submittedRole=role,submittedEpoch=state.epoch,submittedRev=m.rev;if(!await confirmAction(className(m.a)+' : '+a+' point'+(a===1?'':'s')+' · '+className(m.b)+' : '+b+' point'+(b===1?'':'s')+'.'+(M.remaining(m,now())>0?' Le match n’est pas terminé.':'')+' Valider ce résultat ?','Valider le score','Valider'))return;if(role!==submittedRole||state?.epoch!==submittedEpoch||draftKey!==submittedKey||state.sports[role].matches[id]?.rev!==submittedRev||M.nextId(state.sports[role])!==id)return notify('Le match a changé. Vérifiez le score avant de valider.',true);const ok=await juryChange(id,v=>v.status==='ready'?'Démarrez le match d’abord.':M.finish(v,a,b));if(ok)forgetScoreDraft(submittedKey);}
   return;
  }
  if(role!=='admin')return;
- if(action.startsWith('page:')||action.startsWith('sport:')||action.startsWith('time:')){const [type,id]=action.split(':');if(type==='page'){if(!ADMIN_PAGES.some(x=>x[0]===id))return;adminPage=id;}else{if(!sport(id))return;adminSport=id;if(type==='time')adminPage='time';}adminEdit=null;resetDraft();renderAdmin();return;}
- if(action.startsWith('edit:')){const [,sid,id]=action.split(':');adminEdit={sid,id,rev:state.sports[sid].matches[id].rev};adminDraft={};renderEditor();$('editor').hidden=false;$('editor').scrollIntoView({block:'nearest',behavior:'smooth'});refreshDisabled();return;}
+ if(/^(page:|sport:|time:|clock:)/.test(action)){const [type,id]=action.split(':');if(type==='page'){if(!ADMIN_PAGES.some(x=>x[0]===id))return;adminPage=id;}else if(type==='clock'){if(id!=='global'&&!sport(id))return;adminTimeTarget=id;if(id!=='global')adminSport=id;}else{if(!sport(id))return;adminSport=id;if(type==='time'){adminPage='time';adminTimeTarget=id;}}adminEdit=null;resetDraft();renderAdmin();return;}
+ if(action.startsWith('edit:')){const [,sid,id]=action.split(':');adminEdit={sid,id,epoch:state.epoch,rev:state.sports[sid].matches[id].rev};adminDraft={};renderEditor();$('editor').hidden=false;$('editor').scrollIntoView({block:'nearest',behavior:'smooth'});refreshDisabled();return;}
  if(action==='edit-close'){adminEdit=null;resetDraft();renderAdmin();return;}
  if(action.startsWith('edit-')&&adminEdit){const {sid,id}=adminEdit,a=$('editA').value,b=$('editB').value,sa=number('editScoreA'),sb=number('editScoreB'),d=number('editDuration'),before=adminEdit.rev;
   if(!await confirmAction('Confirmer la modification de ce match ?'))return;
-  const ok=await adminChange(s=>{const m=s.sports[sid].matches[id];if(m.rev!==before)return 'Le résultat a changé. Rouvrez le match.';
+  const ok=await adminChange(s=>{const m=s.sports[sid].matches[id];if(s.epoch!==adminEdit?.epoch||m.rev!==before)return 'Le résultat a changé. Rouvrez le match.';
    if(action==='edit-save'){const err=M.finish(m,sa,sb);if(err)return err;}
    if(action==='edit-pair'){if(m.status!=='ready'&&m.status!=='skipped')return 'Remettez le match à jouer avant de changer les équipes.';if(a===b||!M.CLASSES.includes(a)||!M.CLASSES.includes(b)||!M.integer(d,1,180))return 'Deux classes différentes et une durée valide sont nécessaires.';Object.assign(m,M.timer(d*60),{a,b,scoreA:0,scoreB:0});}
-   if(action==='edit-reopen')Object.assign(m,M.timer(m.duration),{scoreA:0,scoreB:0});
+   if(action==='edit-reopen'){if(M.IDS.slice(M.IDS.indexOf(id)+1).some(k=>['running','paused'].includes(s.sports[sid].matches[k].status)))return 'Terminez le match en cours avant de rouvrir celui-ci.';Object.assign(m,M.timer(m.duration),{scoreA:0,scoreB:0});}
    if(action==='edit-skip')Object.assign(m,{status:'skipped',remaining:0,endAt:0,scoreA:0,scoreB:0});
    m.rev++;s.config.podiumAt=0;
   });if(ok){adminEdit=null;resetDraft();renderAdmin();}return;
@@ -466,7 +469,7 @@ $('podiumClose').onclick=()=>{
  renderPodium();
 };
 function connect(){try{const app=window.firebase.initializeApp(window.CPF_FIREBASE_CONFIG);db=app.database();auth=app.auth();root=db.ref(path);
- auth.onAuthStateChanged(u=>{role=M.role(u?.email);watchPlayers();$('logout').hidden=!role;if(!role&&['jury','admin'].includes(view))setView('public');refreshDisabled();});
+ let firstAuth=true;auth.onAuthStateChanged(u=>{role=M.role(u?.email);watchPlayers();$('logout').hidden=!role;if(firstAuth){firstAuth=false;if(view==='login'&&((loginMode==='admin'&&role==='admin')||(loginMode==='jury'&&sport(role))))setView(role==='admin'?'admin':'jury');}if(!role&&['jury','admin'].includes(view))setView('public');refreshDisabled();});
  db.ref('.info/serverTimeOffset').on('value',x=>offset=x.val()||0);
  db.ref('.info/connected').on('value',x=>{connected=x.val()===true;connection();refreshDisabled();});
  root.on('value',x=>receive(x.val()),e=>{console.warn('Connection',e);error='connection';loaded=false;connection();refreshDisabled();});
